@@ -17,6 +17,13 @@ public class TokenDigestUtils {
     private TokenDigestUtils() {
     }
 
+    /**
+     * 计算 Token 的 SHA-256 摘要，输出小写十六进制字符串
+     *
+     * @param token 待摘要的 Token 原文，按 UTF-8 编码参与计算
+     * @return 64 位十六进制摘要字符串
+     * @throws IllegalStateException 当前 JVM 不支持 SHA-256 算法时抛出
+     */
     public static String sha256(String token) {
         try {
             // 从工厂方法中创建实例

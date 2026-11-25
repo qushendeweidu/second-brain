@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import 'element-plus/dist/index.css'
 import { ElButton, ElConfigProvider, ElMenu, ElMenuItem, ElIcon } from 'element-plus'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
-import { Expand, SwitchButton, User, UserFilled } from '@element-plus/icons-vue'
+import { Expand, Shop, SwitchButton, User, UserFilled } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import logo from '@/assets/logo.png'
 
@@ -49,6 +49,7 @@ function onLogout(): void {
             <h1 class="admin-title">{{ route.meta.title }}</h1>
           </div>
           <div class="btn-row">
+            <ElButton :icon="Shop" text @click="router.push('/shop')">商城首页</ElButton>
             <ElButton :icon="UserFilled" text @click="router.push('/me')">个人中心</ElButton>
             <ElButton :icon="SwitchButton" text @click="onLogout">退出</ElButton>
           </div>
@@ -91,11 +92,25 @@ function onLogout(): void {
   --el-menu-hover-bg-color: rgba(243, 246, 251, 0.06); --el-menu-active-color: #f3f6fb;
   border-right: 0;
 }
-.admin-menu .el-menu-item.is-active { background: rgba(12, 80, 192, 0.55); }
+.admin-menu .el-menu-item {
+  margin: 4px 12px;
+  border-radius: 10px;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.admin-menu .el-menu-item.is-active {
+  background: rgba(12, 80, 192, 0.6);
+  box-shadow: 0 10px 24px -14px rgba(12, 80, 192, 0.9);
+}
 .admin-main { flex: 1; min-width: 0; margin-left: 220px; display: flex; flex-direction: column; }
 .admin-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   height: 64px; padding: 0 28px; display: flex; align-items: center; justify-content: space-between;
-  border-bottom: 1px solid #dbe3ef; background: #fbfcff;
+  border-bottom: 1px solid #e2e8f2;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
 }
 .admin-title { font-family: var(--font-display); font-size: 20px; color: #14213d; }
 .admin-content { padding: 24px 28px; }

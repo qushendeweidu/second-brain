@@ -31,11 +31,17 @@ import java.util.function.Function;
 @Log4j2
 @Component
 public class JwtUtils {
+    /** 用户角色服务，签发短时Token时查询角色与权限 */
     private final UserRoleService userRoleService;
+    /** JWT 配置，含双 Token 各自的密钥与有效期 */
     private final JwtProperties jwtProperties;
+    /** 短时Token的签名密钥（HS256） */
     private final SecretKey accessSecretKey;
+    /** 长时Token的签名密钥（HS256） */
     private final SecretKey refreshSecretKey;
+    /** 长时Token的类型标识 refresh */
     private final String refreshType;
+    /** 短时Token的类型标识 access */
     private final String accessType;
 
     /**
@@ -57,8 +63,8 @@ public class JwtUtils {
 
     /**
      * 使用长时token交换获得短时token
-     * @param refreshToken
-     * @return
+     * @param refreshToken 长时Token，需为 refresh 类型且签名有效
+     * @return 新签发的短时Token
      */
     public String exchangeToken(String refreshToken){
         Claims claims = Jwts.parser()

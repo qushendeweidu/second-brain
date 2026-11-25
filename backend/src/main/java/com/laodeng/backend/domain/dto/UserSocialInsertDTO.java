@@ -20,11 +20,15 @@ import lombok.experimental.Accessors;
 @AllArgsConstructor
 public class UserSocialInsertDTO {
 
+    /** 关联用户 id */
     private Long userId;
 
+    /** 第三方平台标识，如 github */
     private String provider;
 
+    /** 第三方平台用户唯一 id */
     private String providerUid;
 
+    /** 第三方平台用户登录名 */
     private String providerLogin;
 }

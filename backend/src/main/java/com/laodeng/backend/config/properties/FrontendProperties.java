@@ -14,7 +14,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "frontend")
 public class FrontendProperties {
 
+    /** 允许跨域访问的前端地址 */
     private String url;
 
+    /** 跨域预检请求结果的缓存时长（秒） */
     private Long maxAge;
 }

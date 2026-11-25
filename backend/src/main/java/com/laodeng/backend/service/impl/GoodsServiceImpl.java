@@ -3,19 +3,20 @@ package com.laodeng.backend.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.laodeng.backend.common.ErrorCode;
 import com.laodeng.backend.common.PageResult;
-import com.laodeng.backend.domain.dto.GoodsCreateDTO;
-import com.laodeng.backend.domain.dto.GoodsQueryDTO;
-import com.laodeng.backend.domain.dto.GoodsUpdateDTO;
-import com.laodeng.backend.domain.dto.PageDTO;
+import com.laodeng.backend.domain.dto.*;
 import com.laodeng.backend.domain.po.Goods;
 import com.laodeng.backend.domain.vo.GoodsVO;
 import com.laodeng.backend.exception.ThrowUtils;
 import com.laodeng.backend.mapper.GoodsMapper;
 import com.laodeng.backend.service.GoodsService;
+import com.laodeng.backend.utils.MinIOUtils;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -34,7 +35,10 @@ import java.util.List;
 
 @Log4j2
 @Service
+@RequiredArgsConstructor
 public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements GoodsService {
+    /** MinIO 工具类，用于上传商品图片 */
+    private final MinIOUtils minIOUtils;
 
     /**
      * 创建商品：卖家从当前登录态获取，忽略请求体中的卖家字段，防止伪造归属。
@@ -47,7 +51,7 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
     public Long createGoods(GoodsCreateDTO goodsCreateDTO) {
         Goods goods = new Goods();
         BeanUtil.copyProperties(goodsCreateDTO, goods);
-        goods.setSellerUserId(getCurrentUserId());
+        goods.setSellerUserId((Long) getAuthentication().getPrincipal());
         boolean saved = this.save(goods);
         ThrowUtils.throwIf(!saved, ErrorCode.OPERATION_ERROR);
         return goods.getId();
@@ -134,6 +138,24 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
     }
 
     /**
+     * 上传商品图片：校验商品归属后，将图片 URL 以逗号分隔的形式追加到现有图片列表。
+     *
+     * @param goodsLoadImageDTO  商品 id 与图片 URL 集合
+     * @param httpServletRequest 当前 HTTP 请求，用于校验操作人身份
+     */
+    @Override
+    public String uploadGoodsImage(GoodsLoadImageDTO goodsLoadImageDTO, HttpServletRequest httpServletRequest) {
+        Goods goods = checkManagePermission(httpServletRequest,goodsLoadImageDTO);
+        ThrowUtils.throwIf(ObjectUtil.isEmpty(goods), ErrorCode.NO_ROLE_ERROR);
+        String filePath = minIOUtils.uploadFile(goodsLoadImageDTO.getFile());
+        ThrowUtils.throwIf(ObjectUtil.isEmpty(filePath),ErrorCode.UPLOAD_ERROR);
+        LambdaUpdateWrapper<Goods> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
+        lambdaUpdateWrapper.set(Goods::getImage, filePath);
+        ThrowUtils.throwIf(!this.update(lambdaUpdateWrapper.eq(Goods::getId, goods.getId())),ErrorCode.UPLOAD_ERROR);
+        return filePath;
+    }
+
+    /**
      * 获取存在的商品，不存在则抛异常。
      *
      * @param id 商品 id
@@ -152,7 +174,7 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
      * @param goods 商品实体
      */
     private void checkOwner(Goods goods) {
-        Long currentUserId = getCurrentUserId();
+        Long currentUserId = (Long) getAuthentication().getPrincipal();
         boolean isAdmin = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .anyMatch(authority -> ObjectUtil.equal("ROLE_ADMIN", authority));
@@ -166,10 +188,31 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
      *
      * @return 当前用户 id
      */
-    private Long getCurrentUserId() {
+    private Authentication getAuthentication() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        ThrowUtils.throwIf(auth == null || !(auth.getPrincipal() instanceof Long), ErrorCode.NOT_LOGIN_ERROR);
-        return (Long) auth.getPrincipal();
+        ThrowUtils.throwIf(auth == null, ErrorCode.NOT_LOGIN_ERROR);
+        return auth;
+    }
+
+    /**
+     * 校验当前登录用户是否为商品卖家本人或 ADMIN
+     *
+     * @param httpServletRequest 当前 HTTP 请求
+     * @param goodsLoadImageDTO  商品 id 与图片文件参数
+     * @return 校验通过的商品实体
+     */
+    private Goods checkManagePermission(HttpServletRequest httpServletRequest,GoodsLoadImageDTO goodsLoadImageDTO){
+        ThrowUtils.throwIf(ObjectUtil.isAllEmpty(httpServletRequest,goodsLoadImageDTO),ErrorCode.UPLOAD_ERROR);
+        Goods goods=this.getById(goodsLoadImageDTO.getGoodsId());
+        ThrowUtils.throwIf(ObjectUtil.isEmpty(goods),ErrorCode.NOT_FOUND_ERROR);
+        Long userId = goods.getSellerUserId();
+        Authentication authentication = getAuthentication();
+        Long currentUserId = (Long) authentication.getPrincipal();
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(authority -> ObjectUtil.equal("ROLE_ADMIN", authority));
+        ThrowUtils.throwIf(ObjectUtil.notEqual(currentUserId, userId) && !isAdmin, ErrorCode.NO_AUTH_ERROR);
+        return goods;
     }
 
 }

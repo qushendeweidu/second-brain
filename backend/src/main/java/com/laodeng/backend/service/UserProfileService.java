@@ -16,13 +16,45 @@ import org.springframework.web.multipart.MultipartFile;
 
 public interface UserProfileService extends IService<UserProfile> {
 
+    /**
+     * 上传并保存用户头像
+     *
+     * @param multipartFile 头像文件
+     * @param userId        用户 id
+     * @param request       当前 HTTP 请求，用于校验操作人身份
+     * @return 头像访问地址
+     */
     String saveUserAvatar(MultipartFile multipartFile, Long userId, HttpServletRequest request);
 
+    /**
+     * 更新用户资料信息
+     *
+     * @param userProfileUpdateDTO 用户资料更新参数
+     * @param request              当前 HTTP 请求，用于校验操作人身份
+     * @return 是否更新成功
+     */
     boolean updateUserProfile(UserProfileUpdateDTO userProfileUpdateDTO, HttpServletRequest request);
 
+    /**
+     * 按用户 id 查询用户资料
+     *
+     * @param userId 用户 id
+     * @return 用户资料视图对象
+     */
     UserProfileVO getUserProfileByUserId(Long userId);
 
+    /**
+     * 查询当前登录用户的资料
+     *
+     * @return 用户资料视图对象
+     */
     UserProfileVO getUserProfileBySelf();
 
+    /**
+     * 删除指定用户的资料
+     *
+     * @param userId  用户 id
+     * @param request 当前 HTTP 请求，用于校验操作人身份
+     */
     void deleteUserProfile(Long userId, HttpServletRequest request);
 }

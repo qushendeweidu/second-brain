@@ -15,9 +15,13 @@ import java.util.List;
 
 /**
  * 鉴权白名单配置，permitAll 和 JWT 过滤器共用这一份
+ *
+ * @author laodeng
+ * @description 免认证放行路径配置，对应 app.security 前缀
  */
 @Data
 @ConfigurationProperties(prefix = "app.security")
 public class AuthWhitelistProperties {
+    /** 无需认证即可访问的请求路径列表 */
     private List<String> whitelist = new ArrayList<>();
 }

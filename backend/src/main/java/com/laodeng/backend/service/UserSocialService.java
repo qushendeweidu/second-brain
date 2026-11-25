@@ -18,8 +18,16 @@ import jakarta.servlet.http.HttpServletRequest;
 
 public interface UserSocialService extends IService<UserSocial> {
 
+    /**
+     * 将当前登录用户绑定 GitHub 账户
+     *
+     * @param req GitHub 回调参数，包含授权码与 state
+     */
     void bindWithGitHub(UserSocialServiceImpl.GithubCallbackReq req);
 
+    /**
+     * 解除当前登录用户的 GitHub 绑定
+     */
     void unbind();
 
 }

@@ -23,7 +23,9 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 @Log4j2
 public class RedisTemplateFactory<T> {
+    /** 字符串序列化器，用于 key 与 hashKey */
     private final StringRedisSerializer stringSerializer;
+    /** Gson 序列化器，用于 value 与 hashValue */
     private final GsonRedisSerializer<T> gsonRedisSerializer;
 
     public RedisTemplateFactory(Class<T> clazz) {
@@ -33,6 +35,10 @@ public class RedisTemplateFactory<T> {
 
     /**
      * 内部通用构建方法
+     *
+     * @param source          Redis 数据源配置，含连接信息与连接池参数
+     * @param clientResources Lettuce 客户端共享资源
+     * @return 已完成初始化（连接池就绪）的 Lettuce 连接工厂
      */
     public LettuceConnectionFactory createConnectionFactory(RedisProperties.RedisSource source, ClientResources clientResources) {
         // 基础连接信息
@@ -66,6 +72,12 @@ public class RedisTemplateFactory<T> {
         return factory;
     }
 
+    /**
+     * 创建 key 为字符串、value 为 Gson 序列化的 RedisTemplate
+     *
+     * @param lettuceConnectionFactory 已初始化的 Lettuce 连接工厂
+     * @return 完成序列化器绑定并初始化的 RedisTemplate
+     */
     public RedisTemplate<String, T> createTemplate(LettuceConnectionFactory lettuceConnectionFactory) {
         RedisTemplate<String, T> template = new RedisTemplate<>();
         template.setKeySerializer(this.stringSerializer);
@@ -77,6 +89,12 @@ public class RedisTemplateFactory<T> {
         return template;
     }
 
+    /**
+     * 创建 key 与 value 均为字符串序列化的 RedisTemplate，用于存放纯文本安全数据
+     *
+     * @param lettuceConnectionFactory 已初始化的 Lettuce 连接工厂
+     * @return 使用字符串序列化器的 RedisTemplate
+     */
     public RedisTemplate<String,String> createSecurityTemplate(LettuceConnectionFactory lettuceConnectionFactory){
         RedisTemplate<String,String> template = new RedisTemplate<>();
         template.setKeySerializer(this.stringSerializer);

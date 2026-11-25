@@ -13,6 +13,11 @@ import java.util.concurrent.TimeUnit;
  * @description 用户请求数量限流
  */
 public interface UserRestrictService extends IService<UserRestrict> {
+    /**
+     * 设置用户令牌的访问频率限制
+     *
+     * @param restrictDTO 限流配置参数，包含用户 id、请求次数、时间窗口与时间单位
+     */
     void restrictUserToken(UserRestrictDTO restrictDTO);
 
     /**

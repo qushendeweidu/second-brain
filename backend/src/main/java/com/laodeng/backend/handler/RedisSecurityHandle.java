@@ -28,12 +28,19 @@ import java.util.concurrent.TimeUnit;
 
 @Component
 public class RedisSecurityHandle {
+    /** 安全令牌专用的 Redis 模板 */
     private final RedisTemplate<String,String> securityRedisTemplate;
+    /** 限流数据专用的 Redis 模板 */
     private final RedisTemplate<String,String> restrictRedisTemplate;
+    /** 原子写入安全令牌的 Lua 脚本 */
     private static final DefaultRedisScript<Long> CREATE_SECURITY_KEY_SCRIPT = new DefaultRedisScript<>();
+    /** 原子计数限流的 Lua 脚本 */
     private static final DefaultRedisScript<Long> USER_RESTRICT_KEY_SCRIPT = new DefaultRedisScript<>();
+    /** 原子读取并删除安全令牌的 Lua 脚本 */
     private static final DefaultRedisScript<String> GET_AND_DELETE = new DefaultRedisScript<>();
+    /** 用户被封禁时存储的标记值 */
     private static final String BLOCKED_FLAG = "0";
+    /** 安全令牌默认有效期（天） */
     private static final long DEFAULT_TTL_DAYS = 30;
 
     static {
@@ -89,6 +96,11 @@ public class RedisSecurityHandle {
     }
 
 
+    /**
+     * 原子地读取并删除安全令牌
+     * @param key 安全令牌的业务键
+     * @return 读取到的令牌值
+     */
     public String deleteAndGetSecurityKey(String key){
         key = decorateKey(key);
         String resultValue = this.restrictRedisTemplate.execute(
@@ -101,8 +113,8 @@ public class RedisSecurityHandle {
 
     /**
      * 创建安全令牌
-     * @param key
-     * @param value
+     * @param key 安全令牌的业务键
+     * @param value 令牌值
      */
     @Retryable(
             includes = {RedisConnectionFailureException.class, RedisSystemException.class},
@@ -119,10 +131,10 @@ public class RedisSecurityHandle {
 
     /**
      * 限流用户的Token的方法
-     * @param key
-     * @param limit
-     * @param window
-     * @param timeUnit
+     * @param key 限流的业务键
+     * @param limit 时间窗口内允许的最大请求次数
+     * @param window 计数时间窗口大小
+     * @param timeUnit 计数时间窗口的时间单位
      */
     @Retryable(
             includes = {RedisConnectionFailureException.class, RedisSystemException.class},
@@ -148,9 +160,10 @@ public class RedisSecurityHandle {
 
     /**
      * 创建令牌时修改过期时间
-     * @param key
-     * @param value
-     * @param ttl
+     * @param key 安全令牌的业务键
+     * @param value 令牌值
+     * @param ttl 有效期大小
+     * @param timeUnit 有效期的时间单位
      */
     @Retryable(
             includes = {BusinessException.class},
@@ -176,7 +189,7 @@ public class RedisSecurityHandle {
 
     /**
      * 删除安全令牌
-     * @param key
+     * @param key 安全令牌的业务键
      */
     @Retryable(
             includes = {RedisConnectionFailureException.class, RedisSystemException.class},
@@ -194,8 +207,8 @@ public class RedisSecurityHandle {
 
     /**
      * 获取安全令牌
-     * @param key
-     * @return
+     * @param key 安全令牌的业务键
+     * @return 令牌值，不存在时返回 null
      */
     @Retryable(
             includes = {RedisConnectionFailureException.class, RedisSystemException.class},
@@ -213,8 +226,8 @@ public class RedisSecurityHandle {
 
     /**
      * 验证安全令牌
-     * @param key
-     * @return
+     * @param key 安全令牌的业务键
+     * @return 令牌是否存在
      */
     @Retryable(
             includes = {RedisConnectionFailureException.class, RedisSystemException.class},

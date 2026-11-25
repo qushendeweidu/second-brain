@@ -41,17 +41,29 @@ import java.util.concurrent.TimeUnit;
 @Log4j2
 @Component
 public class GitHubLoginHandle {
+    /** 访问 GitHub 接口的 HTTP 客户端 */
     private final RestClient gitHubClient;
+    /** GitHub OAuth 应用配置 */
     private final GitHubOAuthAppProperties gitHubOAuthAppProperties;
+    /** GitHub 授权页面地址 */
     private final String AUTHOTIZEURL;
+    /** GitHub 换取访问令牌的地址 */
     private final String TOKEN_URL;
+    /** GitHub 获取用户信息的地址 */
     private final String USER_URL;
+    /** 生成随机密钥的安全随机数生成器 */
     private final SecureRandom RANDOM;
+    /** state 在 redis 中的键前缀 */
     private final String PREFIX;
+    /** PKCE verifier 在 redis 中的键前缀 */
     private final String VERPREFIX;
+    /** Redis 安全令牌处理器 */
     private final RedisSecurityHandle redisSecurityHandle;
+    /** 随机密钥的字节长度 */
     private final int generateStateLength;
+    /** Token 配置属性 */
     private final TokenProperties tokenProperties;
+    /** JWT 工具类 */
     private final JwtUtils jwtUtils;
 
     @Autowired
@@ -76,6 +88,15 @@ public class GitHubLoginHandle {
     }
 
 
+    /**
+     * GitHub 换取访问令牌的响应体
+     *
+     * @param accessToken GitHub 返回的访问令牌
+     * @param tokenType 令牌类型
+     * @param scope 授权范围
+     * @param error 错误标识，成功时为空
+     * @param errorDescription 错误描述，成功时为空
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)   // GitHub 多返回字段也不报错
     public record GithubTokenResponse(
             @JsonProperty("access_token") String accessToken,   // GitHub 用下划线，Java 用驼峰，靠注解映射
@@ -84,6 +105,14 @@ public class GitHubLoginHandle {
             String error,
             @JsonProperty("error_description") String errorDescription) {}
 
+    /**
+     * GitHub 用户信息
+     *
+     * @param id GitHub 用户 id
+     * @param login GitHub 登录名
+     * @param name GitHub 昵称
+     * @param avatarUrl GitHub 头像地址
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record GithubUser(
             Long id,
@@ -91,6 +120,11 @@ public class GitHubLoginHandle {
             String name,
             @JsonProperty("avatar_url") String avatarUrl) {}
 
+    /**
+     * 生成 GitHub 授权页面的跳转地址
+     *
+     * @return 携带 state 与 PKCE code_challenge 的授权地址
+     */
     public String githubLogin() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Long userId = (Long)authentication.getPrincipal();
@@ -110,6 +144,14 @@ public class GitHubLoginHandle {
                 .toUriString();
     }
 
+    /**
+     * 校验回调参数并获取 GitHub 用户信息
+     *
+     * @param userId 当前登录用户 id
+     * @param code GitHub 返回的授权码
+     * @param state GitHub 回传的防伪 state
+     * @return GitHub 用户信息
+     */
     public GithubUser githubCallback(Long userId, String code, String state) {
         String verifier = validate(userId, state);
         String accessToken = exchangeToken(code, verifier);
@@ -117,6 +159,13 @@ public class GitHubLoginHandle {
     }
 
     // 一次性消费用完即删校验
+    /**
+     * 校验 state 并取回 PKCE verifier
+     *
+     * @param userId 当前登录用户 id
+     * @param state GitHub 回传的防伪 state
+     * @return redis 中保存的 PKCE verifier
+     */
     public String validate(Long userId,String state) {
         if (ObjectUtil.isEmpty(userId)|| ObjectUtil.isEmpty(state)) {
             throw new BusinessException(ErrorCode.PARAMS_EMPTY_ERROR);
@@ -130,6 +179,13 @@ public class GitHubLoginHandle {
         return verifier;
     }
 
+    /**
+     * 使用授权码和 PKCE verifier 换取 GitHub 访问令牌
+     *
+     * @param code GitHub 返回的授权码
+     * @param verifier PKCE 校验码
+     * @return GitHub 访问令牌
+     */
     public String exchangeToken(String code,String verifier){
         //创建一个Map之后给URL的参数放进post请求的请求body中
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
@@ -165,6 +221,12 @@ public class GitHubLoginHandle {
     }
 
 
+    /**
+     * 根据访问令牌获取 GitHub 用户信息
+     *
+     * @param accessToken GitHub 访问令牌
+     * @return GitHub 用户信息
+     */
     private GithubUser fetchUser(String accessToken) {
         GithubUser user;
         try {
@@ -184,7 +246,13 @@ public class GitHubLoginHandle {
         return user;
     }
 
-    /** 生成并保存加密密钥，5 分钟过期 */
+    /**
+     * 生成并保存加密密钥，5 分钟过期
+     *
+     * @param key redis 中的存储键
+     * @param userId 当前登录用户 id
+     * @return 生成的随机密钥
+     */
     public String generateSecret(String key , Long userId) {
         byte[] bytes = new byte[this.generateStateLength];
         this.RANDOM.nextBytes(bytes);
@@ -196,6 +264,12 @@ public class GitHubLoginHandle {
         return secret;
     }
 
+    /**
+     * 计算 PKCE 的 S256 代码挑战
+     *
+     * @param verifier PKCE 校验码
+     * @return Base64 URL 编码的 SHA-256 摘要
+     */
     private String s256(String verifier) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")

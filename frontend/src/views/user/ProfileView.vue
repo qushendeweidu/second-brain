@@ -146,11 +146,14 @@ onMounted(load)
 
 <template>
   <div class="min-h-screen">
-    <header class="border-b border-line bg-card/70">
+    <header class="glass-bar sticky top-0 z-30 border-b border-line/70">
       <div class="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
         <BrandMark />
 
         <nav class="flex items-center gap-2">
+          <RouterLink to="/shop" class="btn btn-ghost py-2 text-sm">
+            <Icon icon="lucide:store" class="size-4" aria-hidden="true" />商城
+          </RouterLink>
           <RouterLink v-if="store.isAdmin" to="/admin" class="btn btn-ghost py-2 text-sm">
             <Icon icon="lucide:layout-dashboard" class="size-4" aria-hidden="true" />管理后台
           </RouterLink>

@@ -13,11 +13,12 @@ import java.util.concurrent.TimeUnit;
  * @author laodeng
  * @version v1.0
  * @date 2026/9/16 21:32
- * @description
+ * @description Redis热点数据读写处理类
  */
 
 @Component
 public class RedisDataHandle {
+    /** 热点数据 Redis 操作模板 */
     private final RedisTemplate<String, String> hotDataRedisTemplate;
 
     @Autowired
@@ -35,8 +36,8 @@ public class RedisDataHandle {
 
     /**
      * 创建或者更新redis的数据
-     * @param key
-     * @param value
+     * @param key 缓存的键
+     * @param value 缓存的值
      */
     @Retryable(
             includes = {RedisConnectionFailureException.class, RedisSystemException.class},
@@ -53,7 +54,7 @@ public class RedisDataHandle {
 
     /**
      * 删除redis中的数据
-     * @param key
+     * @param key 缓存的键
      */
     @Retryable(
             includes = {RedisConnectionFailureException.class, RedisSystemException.class},
@@ -71,8 +72,8 @@ public class RedisDataHandle {
 
     /**
      * 获取数据
-     * @param key
-     * @return
+     * @param key 缓存的键
+     * @return 缓存的值，不存在时返回 null
      */
     @Retryable(
             includes = {RedisConnectionFailureException.class, RedisSystemException.class},

@@ -24,6 +24,7 @@ import com.laodeng.backend.service.UserProfileService;
 import com.laodeng.backend.service.UserRoleService;
 import com.laodeng.backend.service.UserService;
 import com.laodeng.backend.utils.JwtUtils;
+import com.laodeng.backend.utils.TokenDigestUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
@@ -47,13 +48,21 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {
 
+    /** 用户权限业务，用于查询与删除角色数据 */
     private final UserRoleService userRoleService;
+    /** 用户资料业务，用于查询与删除资料数据 */
     private final UserProfileService userProfileService;
+    /** 用户表数据访问层，用于自定义分页查询用户视图对象 */
     private final UserMapper userMapper;
+    /** Token 配置属性，提供长短时 token 的请求头名称 */
     private final TokenProperties tokenProperties;
+    /** 用户数据操作代理类，负责创建用户及关联数据 */
     private final UserProxyRepository userProxyRepository;
+    /** Redis 安全状态处理器，维护长时 token 与封禁状态 */
     private final RedisSecurityHandle redisSecurityHandle;
+    /** 密码编码器，用于密码校验与加密 */
     private final PasswordEncoder passwordEncoder;
+    /** JWT 工具类，用于签发、校验与交换 token */
     private final JwtUtils jwtUtils;
 
     /**
@@ -84,14 +93,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (ObjectUtil.isEmpty(freshToken) ||
                 !this.jwtUtils.isTokenValid(freshToken) ||
                 ObjectUtil.notEqual(userId,this.jwtUtils.extractRefreshId(freshToken)) ||
-                ObjectUtil.notEqual(freshToken, redisToken)
+                ObjectUtil.notEqual(TokenDigestUtils.sha256(freshToken), redisToken)
         ) { // 判断当前是否携带长Token或者是否有效
             //如果未存在Token则直接创建一个新的长时Token
             String newFreshToken = this.jwtUtils.createRefreshToken(userId);
             // 将长Token放到Map中
             userToken.put(this.tokenProperties.getRefresh(),newFreshToken);
             // 更新redis中的长时token
-            this.redisSecurityHandle.createOrUpdateSecurityKey(userId.toString(),newFreshToken);
+            this.redisSecurityHandle.createOrUpdateSecurityKey(userId.toString(), TokenDigestUtils.sha256(newFreshToken));
         }
         if (ObjectUtil.isEmpty(accessToken)
                 || !this.jwtUtils.isAccessTokenValid(accessToken)
@@ -219,7 +228,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     /**
      * 封禁账户
-     * @param blockedUserDTO
+     * @param blockedUserDTO 封禁参数，包含用户 id、封禁状态与封禁时长
      */
     @Override
     public void blockedUser(BlockedUserDTO blockedUserDTO) {
@@ -275,7 +284,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     /**
      * 删除用户的权限
-     * @param userId
+     * @param userId 用户 id
      */
     @Override
     public void deleteUserSecurity(Long userId) {
@@ -285,8 +294,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     /**
      * 根据长时token获取短时token
-     * @param request
-     * @return
+     * @param request 当前 HTTP 请求，从中读取长时 token
+     * @return 新的短时 token
      */
     public String getAccessToken(HttpServletRequest request){
         String refreshToken = request.getHeader(this.tokenProperties.getRefresh());
@@ -301,7 +310,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         String redisToken = this.redisSecurityHandle.getSecurityKey(userId.toString());
         ThrowUtils.throwIf(ObjectUtil.isEmpty(redisToken), ErrorCode.TOKEN_ERROR);
         ThrowUtils.throwIf(ObjectUtil.equal(redisToken, "0"), ErrorCode.USER_BLOCKED);
-        ThrowUtils.throwIf(ObjectUtil.notEqual(refreshToken, redisToken), ErrorCode.TOKEN_ERROR);
+        ThrowUtils.throwIf(ObjectUtil.notEqual(TokenDigestUtils.sha256(refreshToken), redisToken), ErrorCode.TOKEN_ERROR);
 
         // 当前长时token是有效的
         String accessToken = this.jwtUtils.exchangeToken(refreshToken);

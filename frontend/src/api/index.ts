@@ -2,6 +2,9 @@ import { request } from '@/utils/request'
 import type {
   BlockUserDTO,
   GithubCallbackDTO,
+  GoodsQueryDTO,
+  GoodsVO,
+  LocationDTO,
   LoginDTO,
   PageResult,
   RestrictUserDTO,
@@ -206,3 +209,36 @@ export const githubCallback = (dto: GithubCallbackDTO) =>
  * @returns 无
  */
 export const githubUnbind = () => request<void>({ url: '/auth/github/unbind', method: 'delete', raw: true })
+
+/* ============ 商品 ============ */
+
+/**
+ * 商品分页列表（接口需登录）。
+ * @param dto 关键字、卖家与分页参数
+ * @returns 分页结果
+ */
+export const listGoods = (dto: GoodsQueryDTO) =>
+  request<PageResult<GoodsVO>>({ url: '/shop/goods/list', method: 'post', data: dto })
+
+/**
+ * 上传或替换商品图片（仅卖家本人或 ADMIN，后端会再校验一次归属）。
+ * @param goodsId 商品 id
+ * @param file 图片文件
+ * @returns 新的图片对象名，交给 fileUrl 拼成访问地址
+ */
+export const uploadGoodsImage = (goodsId: number, file: File) => {
+  const fd = new FormData()
+  fd.append('goodsId', String(goodsId))
+  fd.append('file', file)
+  return request<string>({ url: '/shop/goods/goods_image', method: 'post', data: fd })
+}
+
+/* ============ 地图 ============ */
+
+/**
+ * 经纬度反查所在地（后端代理高德 regeo 接口）。
+ * @param dto 经纬度，纬度在前端已裁剪到 6 位小数
+ * @returns 高德返回的原始 JSON 字符串，调用方需自行 JSON.parse
+ */
+export const getLocation = (dto: LocationDTO) =>
+  request<string>({ url: '/map/getLocation', method: 'get', params: dto })

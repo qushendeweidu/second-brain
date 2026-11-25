@@ -18,6 +18,8 @@ public class ThreadLocalUtils {
 
     /**
      * 保存用户ID
+     *
+     * @param data 要保存到当前线程的数据
      */
     public static <T> void setData(T data) {
         THREAD_LOCAL.set(data);
@@ -25,6 +27,8 @@ public class ThreadLocalUtils {
 
     /**
      * 获取用户ID
+     *
+     * @return 当前线程保存的数据，未保存时为 null
      */
     public static <T> T getData() {
         return (T) THREAD_LOCAL.get();

@@ -19,12 +19,19 @@ import lombok.experimental.Accessors;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserProfileSelectDTO {
+    /** 用户 id */
     private String userId;
+    /** 用户头像地址 */
     private String avatar;
+    /** 用户简介 */
     private String bio;
+    /** 创建时间下界 */
     private String createStartTime;
+    /** 创建时间上界 */
     private String createEndTime;
+    /** 更新时间下界 */
     private String updateStartTime;
+    /** 更新时间上界 */
     private String updateEndTime;
 
 }

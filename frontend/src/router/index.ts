@@ -19,7 +19,7 @@ declare module 'vue-router' {
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', redirect: '/me' },
+    { path: '/', redirect: '/shop' },
     {
       path: '/login',
       component: () => import('@/views/login/LoginView.vue'),
@@ -31,9 +31,19 @@ const router = createRouter({
       meta: { title: '注册', public: true, guestOnly: true },
     },
     {
+      path: '/shop',
+      component: () => import('@/views/shop/ShopHomeView.vue'),
+      meta: { title: '商城首页' },
+    },
+    {
       path: '/me',
       component: () => import('@/views/user/ProfileView.vue'),
       meta: { title: '个人中心' },
+    },
+    {
+      path: '/map',
+      component: () => import('@/views/map/MapView.vue'),
+      meta: { title: '定位测试' },
     },
     {
       path: '/oauth/github/callback',
@@ -53,11 +63,11 @@ const router = createRouter({
         },
       ],
     },
-    { path: '/:pathMatch(.*)*', redirect: '/me' },
+    { path: '/:pathMatch(.*)*', redirect: '/shop' },
   ],
 })
 
-/** 路由守卫：未登录跳登录页；角色不符跳个人中心 */
+/** 路由守卫：未登录跳登录页；角色不符跳商城首页 */
 router.beforeEach(async (to) => {
   const store = useUserStore()
   const { RefreshToken, AccessToken } = getTokens()
@@ -70,13 +80,13 @@ router.beforeEach(async (to) => {
     }
   }
   store.syncClaims()
-  if (to.meta.guestOnly && store.isLogin) return '/me'
+  if (to.meta.guestOnly && store.isLogin) return '/shop'
   if (!to.meta.public && !store.isLogin) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
   if (to.meta.role && !store.roles.includes(to.meta.role)) {
     notify('无权限访问该页面', 'error')
-    return '/me'
+    return '/shop'
   }
   return true
 })

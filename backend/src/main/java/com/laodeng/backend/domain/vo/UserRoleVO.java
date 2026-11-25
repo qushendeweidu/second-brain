@@ -11,6 +11,9 @@ import java.util.List;
 
 /**
  * 用户角色与权限响应。
+ *
+ * @author laodeng
+ * @description 用户角色与权限响应VO类
  */
 @Data
 @Builder
@@ -19,10 +22,16 @@ import java.util.List;
 @AllArgsConstructor
 public class UserRoleVO {
 
+    /** 用户权限记录ID */
     private Long id;
+    /** 关联的用户ID */
     private Long userId;
+    /** 角色列表 */
     private List<String> roles;
+    /** 权限列表 */
     private List<String> permissions;
+    /** 创建时间 */
     private LocalDateTime createTime;
+    /** 更新时间 */
     private LocalDateTime updateTime;
 }

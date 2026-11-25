@@ -28,8 +28,10 @@ import java.util.List;
 @Configuration
 public class JacksonConfig {
 
+    /** 统一输出的日期时间格式 */
     public static final DateTimeFormatter OUTPUT_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    /** 反序列化时依次尝试的日期时间格式 */
     private static final List<DateTimeFormatter> INPUT_FORMATTERS = List.of(
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"),
             DateTimeFormatter.ofPattern("yyyy-M-d HH:mm:ss"),
@@ -37,6 +39,11 @@ public class JacksonConfig {
             DateTimeFormatter.ISO_LOCAL_DATE_TIME
     );
 
+    /**
+     * 注册 LocalDateTime 的全局序列化与反序列化规则
+     *
+     * @return JsonMapper 构建器定制器
+     */
     @Bean
     public JsonMapperBuilderCustomizer localDateTimeCustomizer() {
         return (JsonMapper.Builder builder) -> builder.addModule(new SimpleModule()

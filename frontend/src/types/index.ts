@@ -169,3 +169,32 @@ export interface RestrictUserDTO {
   windowSecond: number
   timeUnit: TimeUnit
 }
+
+/* ============ 商品 ============ */
+
+/** 商品视图 GoodsVO */
+export interface GoodsVO {
+  id: number
+  name: string
+  price: number
+  image: string | null
+  sellerUserId: number
+  description: string | null
+  createTime: string | null
+  updateTime: string | null
+}
+
+/** 商品分页查询 GoodsQueryDTO */
+export interface GoodsQueryDTO {
+  name?: string
+  sellerUserId?: number
+  pageDTO: PageDTO
+}
+
+/* ============ 地图 ============ */
+
+/** 经纬度查询参数 */
+export interface LocationDTO {
+  longitude: number
+  latitude: number
+}

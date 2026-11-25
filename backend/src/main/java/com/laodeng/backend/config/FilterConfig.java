@@ -23,10 +23,15 @@ import java.util.List;
  */
 @Configuration
 public class FilterConfig {
+    /** JWT 工具类 */
     private final JwtUtils jwtUtils;
+    /** Redis 安全操作处理器 */
     private final RedisSecurityHandle redisSecurityHandle;
+    /** 免认证白名单路径 */
     private final List<String> authWhitelist;
+    /** Token 请求头名称配置 */
     private final TokenProperties tokenProperties;
+    /** 认证失败统一处理器 */
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
 
     @Autowired
@@ -59,8 +64,8 @@ public class FilterConfig {
 
     /**
      * 将当前创建的bean排除在springboot的bean注册范围之内
-     * @param jwtAuthenticationFilter
-     * @return
+     * @param jwtAuthenticationFilter JWT 认证过滤器实例
+     * @return 已禁用自动注册的过滤器注册对象
      */
     @Bean
     public FilterRegistrationBean<JwtAuthenticationFilter> jwtAuthenticationFilterRegistration(JwtAuthenticationFilter jwtAuthenticationFilter) {

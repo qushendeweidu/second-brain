@@ -24,13 +24,27 @@ public class PageResult<T> implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    private List<T> records; // 当前页数据
-    private long total; // 全部数据数量
-    private long pageNum; // 当前页码
-    private long pageSize; // 每页条数
-    private long pages; // 总页数
+    /** 当前页数据 */
+    private List<T> records;
+    /** 全部数据数量 */
+    private long total;
+    /** 当前页码 */
+    private long pageNum;
+    /** 每页条数 */
+    private long pageSize;
+    /** 总页数 */
+    private long pages;
 
 
+    /**
+     * 由分页数据构造分页结果，并计算总页数
+     *
+     * @param records  当前页数据列表
+     * @param total    全部数据数量
+     * @param pageNum  当前页码
+     * @param pageSize 每页条数
+     * @return 计算好总页数的分页结果
+     */
     public static <T> PageResult<T> of(List<T> records, long total, long pageNum, long pageSize)
     {
         return PageResult.<T>builder()

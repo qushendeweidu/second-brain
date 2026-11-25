@@ -17,6 +17,7 @@ import javax.crypto.SecretKey;
 @SpringBootTest
 class BackendApplicationTests {
 
+    /** 验证 Spring 上下文可启动，并打印随机生成的 HS512 密钥 */
     @Test
     void contextLoads() {
         SecretKey key = Jwts.SIG.HS512.key().build();

@@ -8,6 +8,7 @@ import com.laodeng.backend.exception.ThrowUtils;
 import com.laodeng.backend.exception.security.JwtAuthenticationEntryPoint;
 import com.laodeng.backend.handler.RedisSecurityHandle;
 import com.laodeng.backend.utils.JwtUtils;
+import com.laodeng.backend.utils.TokenDigestUtils;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,11 +37,17 @@ import java.util.List;
 
 @Log4j2
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+    /** JWT 工具类，负责解析与校验 token */
     private final JwtUtils jwtUtils;
+    /** Redis 安全操作处理器，用于校验 token 状态 */
     private final RedisSecurityHandle redisSecurityHandle;
+    /** 免认证白名单路径 */
     private final List<String> authWhitelist;
+    /** 路径匹配器，用于白名单匹配 */
     private final AntPathMatcher pathMatcher;
+    /** Token 请求头名称配置 */
     private final TokenProperties tokenProperties;
+    /** 认证失败统一处理器 */
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
 
     public JwtAuthenticationFilter(JwtUtils jwtUtils,
@@ -87,7 +94,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             // 首先检测当前token的userId的redis是否被短时封禁
             ThrowUtils.throwIf(ObjectUtil.equal(redisToken,"0"),ErrorCode.USER_BLOCKED);
             // 如果当前长时token存在但是与redis中存储的不一致时一律视作作废
-            ThrowUtils.throwIf(ObjectUtil.notEqual(refreshToken, redisToken), ErrorCode.TOKEN_ERROR);
+            ThrowUtils.throwIf(ObjectUtil.notEqual(TokenDigestUtils.sha256(refreshToken), redisToken), ErrorCode.TOKEN_ERROR);
             // 短时token如果无效直接抛异常（使用 access 密钥独立校验）
             ThrowUtils.throwIf(!this.jwtUtils.isAccessTokenValid(accessToken),ErrorCode.TOKEN_ERROR);
 
@@ -126,7 +133,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
     }
 
-    /** 把错误码存入 request，供 EntryPoint 读取 */
+    /**
+     * 把错误码存入 request，供 EntryPoint 读取
+     *
+     * @param request 当前请求
+     * @param errorCode 错误码
+     * @param message 错误信息
+     */
     private void setErrorAttributes(HttpServletRequest request, ErrorCode errorCode, String message) {
         request.setAttribute("ERROR_CODE", errorCode); // 将异常枚举类放到request中方便JwtAuthenticationEntryPoint中的读取并序列化
         request.setAttribute("ERROR_MESSAGE", message); // 将异常信息放到request中方便JwtAuthenticationEntryPoint中的读取并序列化

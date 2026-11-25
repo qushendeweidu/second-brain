@@ -28,6 +28,7 @@ import java.util.concurrent.TimeUnit;
 @Service
 @RequiredArgsConstructor
 public class UserRestrictServiceImpl extends ServiceImpl<UserRestrictMapper, UserRestrict> implements UserRestrictService {
+    /** Redis 安全状态处理器，用于写入用户限流配置 */
     private final RedisSecurityHandle redisSecurityHandle;
 
     @Override

@@ -21,8 +21,14 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 @RequiredArgsConstructor
 public class WebConfig implements WebMvcConfigurer {
+    /** MinIO 对象存储配置 */
     private final MinIOProperties minIOProperties;
 
+    /**
+     * 注册密码编码器，使用强度为 12 的 BCrypt
+     *
+     * @return 密码编码器
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder(12);

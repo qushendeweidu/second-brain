@@ -23,20 +23,28 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 public class GoodsVO {
 
+    /** 商品ID */
     private Long id;
 
+    /** 商品名称 */
     private String name;
 
+    /** 商品价格 */
     private BigDecimal price;
 
+    /** 商品图片对象名 */
     private String image;
 
+    /** 卖家用户ID */
     private Long sellerUserId;
 
+    /** 商品简介 */
     private String description;
 
+    /** 创建时间 */
     private LocalDateTime createTime;
 
+    /** 更新时间 */
     private LocalDateTime updateTime;
 
 }

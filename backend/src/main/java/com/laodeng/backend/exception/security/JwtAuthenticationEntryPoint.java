@@ -28,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 @RequiredArgsConstructor
 public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
+    /** JSON 序列化工具，用于输出统一响应体 */
     private final ObjectMapper objectMapper; // 序列化工具会将java类序列化
     /**
      * 认证失败统一入口（Filter 层异常的统一出口）

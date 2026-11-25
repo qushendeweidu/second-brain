@@ -17,7 +17,7 @@ const showPwd = ref(false)
 const error = ref('')
 
 /**
- * 提交登录：成功后按 redirect 回跳，管理员默认进管理后台。
+ * 提交登录：成功后按 redirect 回跳，默认进入商城首页。
  */
 async function onSubmit(): Promise<void> {
   error.value = ''
@@ -32,7 +32,7 @@ async function onSubmit(): Promise<void> {
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
     // 仅允许站内相对路径，防止开放重定向
     const safe = redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : ''
-    await router.replace(safe || (store.isAdmin ? '/admin' : '/me'))
+    await router.replace(safe || '/shop')
   } catch (e) {
     error.value = (e as Error).message
   } finally {

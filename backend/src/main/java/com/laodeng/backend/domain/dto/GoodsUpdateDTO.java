@@ -26,19 +26,24 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class GoodsUpdateDTO {
 
+    /** 商品 id，不能为空 */
     @NotNull
     private Long id;
 
+    /** 商品名称，长度不超过 255 */
     @Size(max = 255)
     private String name;
 
+    /** 商品价格，必须大于 0，最多 8 位整数、2 位小数 */
     @DecimalMin(value = "0.00", inclusive = false)
     @Digits(integer = 8, fraction = 2)
     private BigDecimal price;
 
+    /** 商品图片地址，长度不超过 255 */
     @Size(max = 255)
     private String image;
 
+    /** 商品简介，长度不超过 1000 */
     @Size(max = 1000)
     private String description;
 

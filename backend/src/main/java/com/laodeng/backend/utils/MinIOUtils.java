@@ -35,6 +35,7 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 @Component
 public class MinIOUtils {
+    /** MinIO 配置，含端点、密钥、默认桶与文件访问前缀 */
     private final MinIOProperties minIOProperties;
     /** MinIO 官方 SDK 客户端，线程安全，整个应用复用一个实例 */
     @Getter
@@ -57,6 +58,10 @@ public class MinIOUtils {
     //  初始化
     // ============================================================
 
+    /**
+     * 初始化 MinIO 客户端，并确保默认桶存在
+     * 由 Spring 在依赖注入完成后调用
+     */
     @PostConstruct
     public void init() {
         this.client = MinioClient.builder()
@@ -70,6 +75,11 @@ public class MinIOUtils {
     // ============================================================
     //  桶相关
     // ============================================================
+    /**
+     * 确保指定桶存在，不存在则创建
+     *
+     * @param bucket 桶名称
+     */
     public void ensureBucket(String bucket) {
         try {
             boolean exists = this.client.bucketExists(
@@ -91,6 +101,7 @@ public class MinIOUtils {
      * 上传 {@link MultipartFile}（最常用入口）。
      * 自动按 {@code yyyy/MM/dd/UUID.ext} 规则生成对象名。
      *
+     * @param file 待上传的文件，不能为空
      * @return 对象名（桶内相对路径），用于后续拼接 URL 或落库
      */
     public String uploadFile(MultipartFile file) {
@@ -109,6 +120,12 @@ public class MinIOUtils {
 
     /**
      * 流式上传（底层方法）
+     *
+     * @param in          文件输入流
+     * @param objectName  对象名（桶内相对路径）
+     * @param contentType 文件 MIME 类型，为空时使用 application/octet-stream
+     * @param size        文件字节数，未知或为 0 时按分片大小流式上传
+     * @return 上传后的对象名
      */
     public String upload(InputStream in, String objectName, String contentType, long size) {
         try {
@@ -128,7 +145,11 @@ public class MinIOUtils {
     //  删除
     // ============================================================
 
-    /** 删除单个对象 */
+    /**
+     * 删除单个对象
+     *
+     * @param objectName 对象名（桶内相对路径）
+     */
     public void delete(String objectName) {
         try {
             this.client.removeObject(RemoveObjectArgs.builder()
@@ -145,6 +166,8 @@ public class MinIOUtils {
      * <p><b>实现要点：</b>{@code removeObjects} 返回的是<b>惰性</b> {@link Iterable}，
      * 不遍历就不会真正发请求，因此必须在循环中调用 {@code result.get()} 才会触发，
      * 并顺带把单项失败收集出来打日志。
+     *
+     * @param objectNames 待删除的对象名列表，为空时直接返回
      */
     public void deleteBatch(List<String> objectNames) {
         if (ObjectUtil.isEmpty(objectNames)) {
@@ -173,6 +196,9 @@ public class MinIOUtils {
 
     /**
      * 获取当前文件在minio的url
+     *
+     * @param objectName 对象名（桶内相对路径）
+     * @return 由文件访问前缀、桶名与对象名拼接的直链
      */
     public String getFileUrl(String objectName) {
         return this.minIOProperties.getFileHost() + "/" + this.minIOProperties.getBucketName() + "/" + objectName;
@@ -180,6 +206,10 @@ public class MinIOUtils {
 
     /**
      * 生成临时预签名 GET URL。
+     *
+     * @param objectName    对象名（桶内相对路径）
+     * @param expireMinutes 有效期，单位分钟
+     * @return 带签名的临时访问 URL
      */
     public String getPresignedUrl(String objectName, int expireMinutes) {
         try {
@@ -197,8 +227,8 @@ public class MinIOUtils {
     /**
      * 获取的是当前存储的信息
      *
-     * @param prefix
-     * @return
+     * @param prefix 对象名前缀，按此前缀递归列出
+     * @return 匹配前缀的对象名列表
      */
     public List<String> listObjects(String prefix) {
         List<String> names = new ArrayList<>();
@@ -219,6 +249,9 @@ public class MinIOUtils {
 
     /**
      * 通过原始文件名获取文件后缀之后根据当前时间和UUID结合防止文件名重复，返回文件名
+     *
+     * @param originalFilename 原始文件名，可为 null（此时无后缀）
+     * @return 形如 yyyy/MM/dd/UUID.ext 的对象名
      */
     public String generateObjectName(String originalFilename) {
         String ext = "";
@@ -236,8 +269,8 @@ public class MinIOUtils {
 
     /**
      * 根据文件后缀
-     * @param file
-     * @return
+     * @param file 上传文件，优先使用其携带的 Content-Type
+     * @return 解析出的 MIME 类型，无法识别时返回 application/octet-stream
      */
     private String resolveContentType(MultipartFile file) {
         String ct = file.getContentType(); //先去获取一下文件上传请求的时候文件携带的文件类型字段

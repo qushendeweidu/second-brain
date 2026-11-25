@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class UserRoleServiceImpl extends ServiceImpl<UserRoleMapper, UserRole> implements UserRoleService {
 
+    /** Redis 安全状态处理器，用于清理用户登录状态 */
     private final RedisSecurityHandle redisSecurityHandle;
 
     @Override
@@ -68,6 +69,12 @@ public class UserRoleServiceImpl extends ServiceImpl<UserRoleMapper, UserRole> i
         this.redisSecurityHandle.deleteSecurityKey(userId.toString());
     }
 
+    /**
+     * 将用户权限实体转换为视图对象
+     *
+     * @param userRole 用户权限实体
+     * @return 用户权限视图对象
+     */
     private UserRoleVO toVO(UserRole userRole) {
         UserRoleVO userRoleVO = new UserRoleVO();
         BeanUtil.copyProperties(userRole, userRoleVO);

@@ -1,5 +1,6 @@
 package com.laodeng.backend.domain.dto;
 
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -21,11 +22,13 @@ import lombok.experimental.Accessors;
 public class GoodsQueryDTO {
 
     /** 商品名称关键字，模糊匹配 */
+    @Size(max = 255, message = "查询关键字长度不能超过 255")
     private String name;
 
     /** 卖家用户 id，精确匹配 */
     private Long sellerUserId;
 
+    /** 分页参数 */
     private PageDTO pageDTO;
 
 }

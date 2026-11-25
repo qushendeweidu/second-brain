@@ -19,7 +19,9 @@ import java.nio.charset.StandardCharsets;
 
 @Log4j2
 public class GsonRedisSerializer<T> implements RedisSerializer<T> {
+    /** 目标类型，反序列化时由 Gson 按此类型还原对象 */
     private final Class<T> clazz;
+    /** Gson 实例，日期统一按 yyyy-MM-dd HH:mm:ss 格式处理 */
     private final Gson gson;
 
     public GsonRedisSerializer(Class<T> clazz) {
@@ -46,6 +48,11 @@ public class GsonRedisSerializer<T> implements RedisSerializer<T> {
         return this.gson.fromJson(json, this.clazz);
     }
 
+    /**
+     * 判断当前序列化器是否支持目标类型
+     *
+     * @return 目标类型可被 Gson 序列化时返回 true
+     */
     public boolean canSerialize() {
         return RedisSerializer.super.canSerialize(this.clazz);
     }

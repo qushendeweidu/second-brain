@@ -1,6 +1,7 @@
 package com.laodeng.backend.annotation;
 
 import java.lang.annotation.*;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @author laodeng
@@ -15,4 +16,11 @@ import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 public @interface RateLimit {
+
+    long restrictRequest() default 100L;
+
+    long windowSecond() default 60L;
+
+    TimeUnit timeUnit() default TimeUnit.SECONDS;
+
 }

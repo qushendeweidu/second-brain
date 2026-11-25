@@ -27,22 +27,31 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @TableName(value = "user_profile")
 public class UserProfile {
+    /** 用户资料主键ID */
     @TableId
     private Long id;
+    /** 关联的用户ID */
     @TableField("user_id")
     private Long userId;
+    /** 用户昵称 */
     @TableField("nickname")
     private String nickName;
+    /** 邮箱 */
     @TableField("email")
     private String email;
+    /** 电话 */
     @TableField("phone")
     private String phone;
+    /** 头像地址 */
     @TableField("avatar")
     private String avatar;
+    /** 个人简介 */
     @TableField("bio")
     private String bio;
+    /** 创建时间 */
     @TableField("create_time")
     private LocalDateTime createTime;
+    /** 更新时间 */
     @TableField("update_time")
     private LocalDateTime updateTime;
 

@@ -36,14 +36,26 @@ import java.util.List;
 public class UserProxyRepository {
 
 
+    /** 密码编码器，用于对明文密码加密后存储 */
     private final PasswordEncoder passwordEncoder;
+    /** 新用户默认角色 */
     private static final String DEFAULT_ROLE = "USER";
+    /** 新用户默认权限 */
     private static final String DEFAULT_PERMISSION = "user:read";
+    /** 用户表数据访问层 */
     private final UserMapper userMapper;
+    /** 用户资料表数据访问层 */
     private final UserProfileMapper userProfileMapper;
+    /** 用户角色表数据访问层 */
     private final UserRoleMapper userRoleMapper;
 
 
+    /**
+     * 创建用户，同时写入默认角色与初始资料
+     *
+     * @param userCreateDTO 用户创建参数，包含账号、密码及初始资料
+     * @return 新用户 id
+     */
     @Transactional(rollbackFor = Exception.class)
     public Long createUser(UserCreateDTO userCreateDTO) {
         User user = new User();

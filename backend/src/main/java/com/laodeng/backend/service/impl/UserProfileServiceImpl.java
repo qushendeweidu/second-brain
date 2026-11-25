@@ -38,9 +38,13 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class UserProfileServiceImpl extends ServiceImpl<UserProfileMapper, UserProfile> implements UserProfileService {
+    /** MinIO 工具类，用于上传头像文件 */
     private final MinIOUtils minIOUtils;
+    /** JWT 工具类，用于解析 token */
     private final JwtUtils jwtUtils;
+    /** Token 配置属性，提供 token 相关的配置项 */
     private final TokenProperties tokenProperties;
+    /** Ant 风格路径匹配器 */
     private final AntPathMatcher rolematcher = new AntPathMatcher();
 
     @Override
@@ -103,8 +107,8 @@ public class UserProfileServiceImpl extends ServiceImpl<UserProfileMapper, UserP
 
     /**
      * 获取用户配置文件类
-     * @param userId
-     * @return
+     * @param userId 用户 id
+     * @return 用户资料实体
      */
     private UserProfile getProfile(Long userId) {
         UserProfile userProfile = this.getOne(new LambdaQueryWrapper<UserProfile>()
@@ -115,8 +119,8 @@ public class UserProfileServiceImpl extends ServiceImpl<UserProfileMapper, UserP
 
     /**
      * 将用户配置文件转化成VO类
-     * @param userProfile
-     * @return
+     * @param userProfile 用户资料实体
+     * @return 用户资料视图对象
      */
     private UserProfileVO toVO(UserProfile userProfile) {
         UserProfileVO userProfileVO = new UserProfileVO();
@@ -126,8 +130,8 @@ public class UserProfileServiceImpl extends ServiceImpl<UserProfileMapper, UserP
 
     /**
      * 判断当前是本人或者是管理员
-     * @param userId
-     * @param request
+     * @param userId 目标用户 id
+     * @param request 当前 HTTP 请求
      */
     private void checkManagePermission(Long userId, HttpServletRequest request) {
         ThrowUtils.throwIf(ObjectUtil.isEmpty(request), ErrorCode.PARAMS_ERROR); //参数请求对象为空则抛异常

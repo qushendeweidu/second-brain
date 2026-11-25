@@ -27,27 +27,35 @@ import java.time.LocalDateTime;
 @TableName(value = "goods")
 public class Goods {
 
+    /** 商品主键ID */
     @TableId
     private Long id;
 
+    /** 商品名称 */
     @TableField("name")
     private String name;
 
+    /** 商品价格 */
     @TableField("price")
     private BigDecimal price;
 
+    /** 商品图片对象名 */
     @TableField("image")
     private String image;
 
+    /** 卖家用户ID */
     @TableField("seller_user_id")
     private Long sellerUserId;
 
+    /** 商品简介 */
     @TableField("description")
     private String description;
 
+    /** 创建时间 */
     @TableField("create_time")
     private LocalDateTime createTime;
 
+    /** 更新时间 */
     @TableField("update_time")
     private LocalDateTime updateTime;
 

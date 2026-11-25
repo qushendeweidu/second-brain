@@ -37,17 +37,30 @@ import java.net.http.HttpRequest;
 @Service
 @RequiredArgsConstructor
 public class UserSocialServiceImpl extends ServiceImpl<UserSocialMapper, UserSocial> implements UserSocialService {
+    /** JWT 工具类，用于解析 token */
     private final JwtUtils jwtUtils;
+    /** Token 配置属性，提供 token 相关的配置项 */
     private final TokenProperties tokenProperties;
+    /** 用户社交绑定表数据访问层 */
     private final UserSocialMapper userSocialMapper;
+    /** GitHub 登录处理器，负责换取 GitHub 用户信息 */
     private final GitHubLoginHandle gitHubLoginHandle;
+    /** 绑定平台标识，固定为 github */
     private final String provide = "github";
 
 
+    /**
+     * GitHub 回调请求参数
+     *
+     * @param code  GitHub 授权码
+     * @param state 防伪造状态参数
+     */
     public record GithubCallbackReq(String code, String state) {}
 
     /**
      * 利用请求中携带的请求头中解析的token直接解析获得用户id之后完成绑定
+     *
+     * @param githubCallbackReq GitHub 回调参数，包含授权码与 state
      */
     public void bindWithGitHub(GithubCallbackReq githubCallbackReq){
         // 从请求中携带的token中解析出用户id

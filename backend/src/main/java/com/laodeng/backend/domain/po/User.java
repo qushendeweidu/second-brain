@@ -29,21 +29,27 @@ import java.time.LocalDateTime;
 @TableName(value = "user")
 public class User {
 
+    /** 用户主键ID */
     @TableId
     private Long id;
 
+    /** 用户名，全局唯一的登录账号 */
     @TableField("username")
     private String username;
 
+    /** 登录密码，存储 BCrypt 加密后的密文 */
     @TableField("password")
     private String password;
 
+    /** 用户状态：1正常，0禁用 */
     @TableField("status")
     private Integer status;
 
+    /** 创建时间 */
     @TableField(value = "create_time")
     private LocalDateTime createTime;
 
+    /** 更新时间 */
     @TableField(value = "update_time")
     private LocalDateTime updateTime;
 

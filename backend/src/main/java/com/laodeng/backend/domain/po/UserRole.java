@@ -27,18 +27,24 @@ import java.util.List;
 @AllArgsConstructor
 @TableName(value = "user_role", autoResultMap = true)
 public class UserRole {
+    /** 用户权限主键ID */
     @TableId
     private Long id;
+    /** 关联的用户ID */
     @TableField(value = "user_id")
     private Long userId;
+    /** 角色列表，以 JSON 形式存储 */
     @TableField(value = "roles", typeHandler = JacksonTypeHandler.class)
     private List<String> roles;
+    /** 权限列表，以 JSON 形式存储 */
     @TableField(value = "permissions", typeHandler = JacksonTypeHandler.class)
     private List<String> permissions;
 
+    /** 创建时间 */
     @TableField(value = "create_time")
     private LocalDateTime createTime;
 
+    /** 更新时间 */
     @TableField(value = "update_time")
     private LocalDateTime updateTime;
 

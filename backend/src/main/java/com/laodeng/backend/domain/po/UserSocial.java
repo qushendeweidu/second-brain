@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
  * @author laodeng
  * @version v1.0
  * @date 2026/10/22 20:50
- * @description
+ * @description 用户第三方平台身份绑定实体类
  */
 
 @Data
@@ -24,15 +24,21 @@ import java.time.LocalDateTime;
 @TableName(value = "user_social", autoResultMap = true)
 public class UserSocial {
 
+    /** 绑定关系主键ID */
     private Long id;
 
+    /** 关联的用户ID */
     private Long userId;
 
+    /** 第三方平台标识，如 github */
     private String provider;
 
+    /** 第三方平台用户唯一标识，不会变更 */
     private String providerUid;
 
+    /** 第三方平台用户名，仅用于展示 */
     private String providerLogin;
 
+    /** 绑定时间 */
     private LocalDateTime createdTime;
 }

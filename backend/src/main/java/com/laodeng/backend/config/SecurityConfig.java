@@ -34,10 +34,15 @@ import java.util.List;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+    /** JWT 认证过滤器 */
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    /** 前端地址与跨域缓存配置 */
     private final FrontendProperties frontendProperties;
+    /** 认证失败统一处理器 */
     private final AuthenticationEntryPoint jwtAuthenticationEntryPoint;
+    /** 免认证白名单配置 */
     private final AuthWhitelistProperties authWhitelistProperties;
+    /** Token 请求头名称配置 */
     private final TokenProperties tokenProperties;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
@@ -96,6 +101,11 @@ public class SecurityConfig {
                 .build();
     }
 
+    /**
+     * 构建跨域配置，限定前端来源、请求方法与暴露的 Token 响应头
+     *
+     * @return 跨域配置源
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();

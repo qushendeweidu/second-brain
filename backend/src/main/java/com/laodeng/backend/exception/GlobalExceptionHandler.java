@@ -4,6 +4,8 @@ package com.laodeng.backend.exception;
 
 import com.laodeng.backend.common.ErrorCode;
 import com.laodeng.backend.common.R;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 import lombok.extern.log4j.Log4j2;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.client.RedisException;
@@ -41,6 +43,20 @@ public class GlobalExceptionHandler {
     public R<?> methodArgumentNotValidExceptionHandler(MethodArgumentNotValidException e) {
         String message = e.getBindingResult().getFieldErrors().stream()
                 .map(FieldError::getDefaultMessage)
+                .collect(Collectors.joining("; "));
+        log.warn("参数校验失败: {}", message);
+        return R.error(ErrorCode.PARAMS_ERROR, message);
+    }
+
+    /**
+     * 方法参数校验失败（@PathVariable / @RequestParam 上的约束，或类级 @Validated）
+     * @param e 校验异常
+     * @return 响应包装类
+     */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public R<?> constraintViolationExceptionHandler(ConstraintViolationException e) {
+        String message = e.getConstraintViolations().stream()
+                .map(ConstraintViolation::getMessage)
                 .collect(Collectors.joining("; "));
         log.warn("参数校验失败: {}", message);
         return R.error(ErrorCode.PARAMS_ERROR, message);
@@ -96,9 +112,9 @@ public class GlobalExceptionHandler {
      * @return 响应包装类
      */
     @ExceptionHandler(RedisConnectionFailureException.class)
-    public R<?> redisConnectionFailureExceptionHandler(HttpRequestMethodNotSupportedException e) {
-        log.warn("redis连接失败: {}", e.getMethod());
-        return R.error(ErrorCode.REDIS_CONNECTION_ERROR, "redis连接失败: " + e.getMethod());
+    public R<?> redisConnectionFailureExceptionHandler(RedisConnectionFailureException e) {
+        log.warn("redis连接失败: {}", e.getMessage());
+        return R.error(ErrorCode.REDIS_CONNECTION_ERROR, "redis连接失败: " + e.getMessage());
     }
 
     /**

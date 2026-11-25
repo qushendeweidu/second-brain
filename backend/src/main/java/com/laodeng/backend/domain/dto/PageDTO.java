@@ -20,8 +20,10 @@ import lombok.experimental.Accessors;
 @AllArgsConstructor
 public class PageDTO {
 
-    private Long pageNum;   // 页码，默认 1
+    /** 页码，默认 1 */
+    private Long pageNum;
 
-    private Long pageSize;  // 每页条数，默认 10
+    /** 每页条数，默认 10 */
+    private Long pageSize;
 
 }

@@ -5,14 +5,12 @@ import com.laodeng.backend.annotation.RateLimit;
 import com.laodeng.backend.common.ErrorCode;
 import com.laodeng.backend.common.PageResult;
 import com.laodeng.backend.common.R;
-import com.laodeng.backend.config.properties.TokenProperties;
 import com.laodeng.backend.domain.dto.*;
 import com.laodeng.backend.domain.po.UserRestrict;
 import com.laodeng.backend.domain.vo.UserProfileVO;
 import com.laodeng.backend.domain.vo.UserRoleVO;
 import com.laodeng.backend.domain.vo.UserVO;
 import com.laodeng.backend.exception.ThrowUtils;
-import com.laodeng.backend.handler.RedisSecurityHandle;
 import com.laodeng.backend.service.UserProfileService;
 import com.laodeng.backend.service.UserRestrictService;
 import com.laodeng.backend.service.UserRoleService;
@@ -27,7 +25,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 /**
  * @author laodeng
@@ -42,20 +39,25 @@ import java.util.concurrent.TimeUnit;
 @Validated
 public class UserController {
 
+    /** 用户业务服务 */
     private final UserService userService;
+    /** 用户 Token 限流配置服务 */
     private final UserRestrictService userRestrictService;
+    /** 用户角色权限服务 */
     private final UserRoleService userRoleService;
+    /** 用户资料服务 */
     private final UserProfileService userProfileService;
 
     // ==================== 登陆注册部分 ====================
     /**
      * 登陆接口
      *
-     * @param loginDTO
-     * @return
+     * @param loginDTO 登录请求参数（用户名与密码）
+     * @param request 当前 HTTP 请求，用于读取请求头中的长短 Token
+     * @return 登录成功后返回的长短 Token
      */
     @PostMapping("/login")
-    public R<Map<String, String>> login(@RequestBody @Validated LoginDTO loginDTO, HttpServletRequest request) {
+    public R<Map<String, String>> login(@RequestBody @Valid LoginDTO loginDTO, HttpServletRequest request) {
         Map<String, String> isLogin = this.userService.login(loginDTO, request);
         return R.success(isLogin);
     }
@@ -63,10 +65,11 @@ public class UserController {
     /**
      * 注册接口
      *
-     * @param registerDTO
+     * @param registerDTO 注册请求参数（用户名、密码等）
+     * @return 注册成功的统一响应结果
      */
     @PostMapping("/register")
-    public R<Void> register(@RequestBody @Validated RegisterDTO registerDTO) {
+    public R<Void> register(@RequestBody @Valid RegisterDTO registerDTO) {
         this.userService.register(registerDTO);
         return R.success();
     }
@@ -74,8 +77,8 @@ public class UserController {
     /**
      * 使用携带的长时token请求获得短时token
      *
-     * @param request
-     * @return
+     * @param request 当前 HTTP 请求，携带长时 Token
+     * @return 新生成的短时 Token
      */
     @PostMapping("/get_short_token")
     public R<String> getShortToken(HttpServletRequest request) {
@@ -86,8 +89,8 @@ public class UserController {
     /**
      * 管理员创建用户
      *
-     * @param userCreateDTO
-     * @return
+     * @param userCreateDTO 管理员创建用户时的用户信息
+     * @return 新建用户的 id
      */
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/create")
@@ -98,8 +101,8 @@ public class UserController {
     /**
      * 删除用户
      *
-     * @param id
-     * @return
+     * @param id 用户 id
+     * @return 删除成功的统一响应结果
      */
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
@@ -111,8 +114,8 @@ public class UserController {
     /**
      * 更新用户
      *
-     * @param userUpdateDTO
-     * @return
+     * @param userUpdateDTO 用户更新参数
+     * @return 是否更新成功
      */
     @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/update")
@@ -123,13 +126,13 @@ public class UserController {
     /**
      * 查询用户数据
      *
-     * @param userDTO
-     * @return
+     * @param userDTO 用户查询条件（含分页参数）
+     * @return 分页后的用户视图列表
      */
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/list")
     @RateLimit
-    public R<PageResult<UserVO>> getUserVOByUserDTO(@RequestBody UserDTO userDTO) {
+    public R<PageResult<UserVO>> getUserVOByUserDTO(@RequestBody @Valid UserDTO userDTO) {
         PageResult<UserVO> userVOByUserDTO = this.userService.getUserVOByUserDTO(userDTO);
         return R.success(userVOByUserDTO);
     }
@@ -137,8 +140,8 @@ public class UserController {
     /**
      * 根据id查询
      *
-     * @param id
-     * @return
+     * @param id 用户 id
+     * @return 用户视图信息
      */
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{id}")
@@ -150,8 +153,8 @@ public class UserController {
     /**
      * 删除用户权限
      *
-     * @param userId
-     * @return
+     * @param userId 用户 id
+     * @return 删除成功的统一响应结果
      */
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/role/{userId}")
@@ -163,8 +166,8 @@ public class UserController {
     /**
      * 更新用户权限
      *
-     * @param userRoleUpdateDTO
-     * @return
+     * @param userRoleUpdateDTO 用户角色更新参数
+     * @return 是否更新成功
      */
     @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/role")
@@ -175,8 +178,8 @@ public class UserController {
     /**
      * 获取权限
      *
-     * @param userId
-     * @return
+     * @param userId 用户 id
+     * @return 用户的角色权限信息
      */
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/role/{userId}")
@@ -188,9 +191,9 @@ public class UserController {
     /**
      * 删除用户配置文件类
      *
-     * @param userId
-     * @param request
-     * @return
+     * @param userId 用户 id
+     * @param request 当前 HTTP 请求，用于校验操作者身份
+     * @return 删除成功的统一响应结果
      */
     @PreAuthorize("hasRole('USER')")
     @DeleteMapping("/profile/{userId}")
@@ -202,10 +205,10 @@ public class UserController {
     /**
      * 保存用户头像
      *
-     * @param multipartFile
-     * @param request
-     * @param userId
-     * @return
+     * @param multipartFile 上传的头像文件
+     * @param request 当前 HTTP 请求，用于校验操作者身份
+     * @param userId 用户 id
+     * @return 上传后的头像访问地址
      */
     @PreAuthorize("hasRole('USER')")
     @PostMapping("/saveUserAvatar")
@@ -218,12 +221,13 @@ public class UserController {
     /**
      * 更新用户配置文件
      *
-     * @param userProfileUpdateDTO
-     * @return
+     * @param userProfileUpdateDTO 用户资料更新参数
+     * @param request 当前 HTTP 请求，用于获取当前登录用户
+     * @return 是否更新成功
      */
     @PreAuthorize("hasRole('USER')")
     @PatchMapping("/updateUserProfile")
-    public R<Boolean> updateUserProfile(@RequestBody UserProfileUpdateDTO userProfileUpdateDTO, HttpServletRequest request) {
+    public R<Boolean> updateUserProfile(@RequestBody @Valid UserProfileUpdateDTO userProfileUpdateDTO, HttpServletRequest request) {
         boolean result = this.userProfileService.updateUserProfile(userProfileUpdateDTO, request);
         return R.success(result);
     }
@@ -231,7 +235,7 @@ public class UserController {
     /**
      * 获取自身的用户配置文件
      *
-     * @return
+     * @return 当前登录用户的资料信息
      */
     @PreAuthorize("hasRole('USER')")
     @GetMapping("/profile/myself")
@@ -242,8 +246,8 @@ public class UserController {
     /**
      * 根据用户id查询配置文件
      *
-     * @param userId
-     * @return
+     * @param userId 用户 id
+     * @return 指定用户的资料信息
      */
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/profile/{userId}")
@@ -255,12 +259,12 @@ public class UserController {
     /**
      * 封禁帐户
      *
-     * @param blockedUserDTO
-     * @return
+     * @param blockedUserDTO 封禁账户的请求参数
+     * @return 封禁成功的统一响应结果
      */
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/blockedUser")
-    public R<Void> blockedUser(@RequestBody @Validated BlockedUserDTO blockedUserDTO) {
+    public R<Void> blockedUser(@RequestBody @Valid BlockedUserDTO blockedUserDTO) {
         this.userService.blockedUser(blockedUserDTO);
         return R.success();
     }
@@ -268,8 +272,8 @@ public class UserController {
     /**
      * 删除redis中的权限数据
      *
-     * @param userId
-     * @return
+     * @param userId 用户 id
+     * @return 删除成功的统一响应结果
      */
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/deleteUserSecurity/{userId}")
@@ -281,11 +285,12 @@ public class UserController {
     /**
      * 给用户的一段长时Token做限流
      *
-     * @return
+     * @param restrictDTO 用户 Token 限流配置参数
+     * @return 设置成功的统一响应结果
      */
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/restrictUserToken")
-    public R<Void> restrictUserToken(@RequestBody UserRestrictDTO restrictDTO) {
+    public R<Void> restrictUserToken(@RequestBody @Valid UserRestrictDTO restrictDTO) {
         this.userRestrictService.restrictUserToken(restrictDTO);
         return R.success();
     }

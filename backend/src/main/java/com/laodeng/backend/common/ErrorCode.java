@@ -7,6 +7,9 @@ import lombok.Getter;
  * 第1位 — 错误类别（4:客户端错误, 5:服务端错误）
  * 第2-3位 — 模块编号（00:通用, 01:认证, 02:用户, 03:文件）
  * 第4-5位 — 模块内序号
+ *
+ * @author laodeng
+ * @description 业务错误码枚举，统一维护状态码与错误提示语
  */
 @Getter
 public enum ErrorCode {
@@ -57,11 +60,17 @@ public enum ErrorCode {
     REDIS_ERROR(60001,"redis出现错误"),
     REDIS_CONNECTION_ERROR(60002,"redis连接失败"),
 
-    // ==================== 校验错误 (700xx) ====================
-    VERIFIER_ERROR(70001,"校验失败");
 
+    // ==================== 校验错误 (700xx) ====================
+    VERIFIER_ERROR(70001,"校验失败"),
+
+    // ==================== redis错误 (800xx) ====================
+    LOCATION_ERROR(80001,"地址获取失败");
+
+    /** 错误码数值 */
     private final int code;
 
+    /** 错误提示语 */
     private final String message;
 
     ErrorCode(int code, String message) {

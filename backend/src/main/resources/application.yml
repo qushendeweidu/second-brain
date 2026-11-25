@@ -1,4 +1,8 @@
 spring:
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
   application:
     name: second-brain
   datasource:
@@ -135,6 +139,7 @@ github:
     redirect-uri: ${CALLBACK_ADDRESS}
     proxy-host: ${PROXY_HOST}
     proxy-port: ${PROXY_PORT}
+
 
 
 server:

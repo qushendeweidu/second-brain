@@ -20,7 +20,9 @@ import org.springframework.data.redis.core.RedisTemplate;
 @Log4j2
 @Configuration
 public class RedisConfig {
+    /** 多数据源 Redis 连接配置 */
     private final RedisProperties redisProperties;
+    /** Lettuce 客户端共享资源，用于统一释放线程与连接资源 */
     private final DefaultClientResources clientResources;
 
     @Autowired
@@ -31,7 +33,7 @@ public class RedisConfig {
 
     /**
      * 权限校验redis库
-     * @return
+     * @return 权限校验用的 RedisTemplate
      */
     @Bean(value = "securityRedisTemplate")
     public RedisTemplate<String, String> securityRedisTemplate() {
@@ -42,7 +44,7 @@ public class RedisConfig {
 
     /**
      * 限流redis库
-     * @return
+     * @return 限流用的 RedisTemplate
      */
     @Bean(value = "restrictRedisTemplate")
     public RedisTemplate<String,String> restrictRedisTemplate(){
@@ -53,7 +55,7 @@ public class RedisConfig {
 
     /**
      * 热数据redis库
-     * @return
+     * @return 热数据用的 RedisTemplate
      */
     @Bean(value = "hotDataRedisTemplate")
     public RedisTemplate<String, String> hotDataRedisTemplate() {
