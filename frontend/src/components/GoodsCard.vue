@@ -138,10 +138,7 @@ async function onFileChange(e: Event): Promise<void> {
           <span class="text-xs font-medium">¥</span>
           <span class="font-display text-[22px] font-semibold leading-none">{{ price }}</span>
         </p>
-        <span class="flex items-center gap-1 text-[11px] text-ink-mute">
-          <Icon icon="lucide:store" class="size-3.5" aria-hidden="true" />
-          卖家 {{ goods.sellerUserId }}
-        </span>
+        <!-- 卖家昵称：待商品详情页逻辑完善后，用 goods.sellerUserId 调 /user/profile/nickname/{userId} 展示 -->
       </div>
     </div>
   </article>

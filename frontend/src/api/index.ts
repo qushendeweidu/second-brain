@@ -1,5 +1,6 @@
 import { request } from '@/utils/request'
 import type {
+  AddressDTO,
   BlockUserDTO,
   GithubCallbackDTO,
   GoodsQueryDTO,
@@ -241,4 +242,30 @@ export const uploadGoodsImage = (goodsId: number, file: File) => {
  * @returns 高德返回的原始 JSON 字符串，调用方需自行 JSON.parse
  */
 export const getLocation = (dto: LocationDTO) =>
-  request<string>({ url: '/map/getLocation', method: 'get', params: dto })
+  request<string>({ url: '/map/getAddress', method: 'get', params: dto })
+
+/* ============ 收货地址 ============ */
+
+/**
+ * 查询指定用户的收货地址列表。
+ * @param userId 用户 id
+ * @returns 地址数组
+ */
+export const getAddresses = (userId: number) =>
+  request<string[]>({ url: `/user/profile/address/${userId}`, method: 'get' })
+
+/**
+ * 新增收货地址。
+ * @param dto 用户 id 与地址
+ * @returns 是否新增成功
+ */
+export const addAddress = (dto: AddressDTO) =>
+  request<boolean>({ url: '/user/profile/address', method: 'post', data: dto })
+
+/**
+ * 删除收货地址。
+ * @param dto 用户 id 与地址
+ * @returns 是否删除成功
+ */
+export const deleteAddress = (dto: AddressDTO) =>
+  request<boolean>({ url: '/user/profile/address', method: 'delete', data: dto })

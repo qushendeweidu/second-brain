@@ -17,7 +17,7 @@ import {
   AvatarRoot,
   Label,
 } from 'radix-vue'
-import { githubAuthorize, githubUnbind, updateProfile, uploadAvatar } from '@/api'
+import { addAddress, deleteAddress, getAddresses, getLocation, githubAuthorize, githubUnbind, updateProfile, uploadAvatar } from '@/api'
 import BrandMark from '@/components/BrandMark.vue'
 import { useUserStore } from '@/stores/user'
 import { fileUrl } from '@/utils/request'
@@ -141,7 +141,218 @@ function onLogout(): void {
   router.replace('/login')
 }
 
-onMounted(load)
+/* ============ 收货地址与地图 ============ */
+
+/** 高德 JS API Key 与安全密钥，来自 frontend/.env.local */
+const amapKey = import.meta.env.VITE_AMAP_JS_KEY as string | undefined
+const amapSecurityCode = import.meta.env.VITE_AMAP_SECURITY_CODE as string | undefined
+
+const addresses = ref<string[]>([])
+const selectedAddress = ref('')
+const pendingAddress = ref('')
+const locating = ref(false)
+const savingAddress = ref(false)
+/** 右键待删除的地址 */
+const deleteTarget = ref('')
+const deleteOpen = ref(false)
+const deleting = ref(false)
+const mapError = ref('')
+const mapEl = ref<HTMLDivElement | null>(null)
+const mapInstance = ref<any>(null)
+const markerInstance = ref<any>(null)
+const geocoder = ref<any>(null)
+
+/**
+ * 把地址组件字段统一成字符串（高德无数据时返回空数组）。
+ * @param value 字段原值
+ * @returns 字符串
+ */
+function pickText(value: string | string[] | undefined): string {
+  if (!value) return ''
+  return Array.isArray(value) ? value.filter(Boolean).join('') : value
+}
+
+/**
+ * 从高德 regeo 结果中拼接完整地址：优先 formatted_address，缺失时用省市区街道空格拼接。
+ * @param regeocode 高德 regeocode 对象
+ * @returns 完整地址字符串
+ */
+function buildAddress(regeocode: any): string {
+  const formatted = regeocode?.formatted_address
+  if (typeof formatted === 'string' && formatted.trim()) return formatted.trim()
+  const c = regeocode?.addressComponent
+  if (!c) return ''
+  const street = c.streetNumber ? `${pickText(c.streetNumber.street)}${pickText(c.streetNumber.number)}` : ''
+  return [pickText(c.province), pickText(c.city), pickText(c.district), pickText(c.township), street]
+    .filter(Boolean)
+    .join(' ')
+}
+
+/** 加载当前用户的收货地址列表 */
+async function loadAddresses(): Promise<void> {
+  try {
+    addresses.value = await getAddresses(store.userId)
+    if (!selectedAddress.value && addresses.value.length) selectedAddress.value = addresses.value[0]
+  } catch {
+    addresses.value = []
+  }
+}
+
+/** 初始化高德地图，未配置 Key 时只提示，不阻塞地址功能 */
+async function initMap(): Promise<void> {
+  if (!amapKey) {
+    mapError.value = '未配置 VITE_AMAP_JS_KEY，地图暂不可用'
+    return
+  }
+  try {
+    const { default: AMapLoader } = await import('@amap/amap-jsapi-loader')
+    if (amapSecurityCode) {
+      ;(window as unknown as { _AMapSecurityConfig?: { securityJsCode: string } })._AMapSecurityConfig = {
+        securityJsCode: amapSecurityCode,
+      }
+    }
+    const AMap = await AMapLoader.load({ key: amapKey, version: '2.0', plugins: ['AMap.Geocoder'] })
+    if (!mapEl.value) return
+    mapInstance.value = new AMap.Map(mapEl.value, { zoom: 12, center: [116.397428, 39.90923] })
+    markerInstance.value = new AMap.Marker({ position: [116.397428, 39.90923] })
+    markerInstance.value.setMap(mapInstance.value)
+    geocoder.value = new AMap.Geocoder()
+  } catch (e) {
+    mapError.value = e instanceof Error ? e.message : '地图加载失败'
+  }
+}
+
+/**
+ * 把坐标渲染到地图中心并移动标记。
+ * @param longitude 经度
+ * @param latitude 纬度
+ */
+function renderMap(longitude: number, latitude: number): void {
+  if (!mapInstance.value || !markerInstance.value) return
+  markerInstance.value.setPosition([longitude, latitude])
+  mapInstance.value.setCenter([longitude, latitude])
+  mapInstance.value.setZoom(16)
+}
+
+/**
+ * 浏览器定位，经纬度裁剪到 6 位小数以匹配后端校验。
+ * @returns 经纬度
+ */
+function getBrowserPosition(): Promise<{ longitude: number; latitude: number }> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error('当前浏览器不支持定位'))
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({
+        longitude: Number(pos.coords.longitude.toFixed(6)),
+        latitude: Number(pos.coords.latitude.toFixed(6)),
+      }),
+      (err) => {
+        const messages: Record<number, string> = {
+          1: '定位权限被拒绝，请在浏览器地址栏左侧允许定位',
+          2: '无法获取当前位置，请检查系统定位服务是否开启',
+          3: '定位超时，请重试',
+        }
+        reject(new Error(messages[err.code] ?? '定位失败'))
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+    )
+  })
+}
+
+/** 获取当前位置并反查地址，只预览，不落库 */
+async function onLocate(): Promise<void> {
+  locating.value = true
+  try {
+    const pos = await getBrowserPosition()
+    renderMap(pos.longitude, pos.latitude)
+    const body = await getLocation(pos)
+    const parsed = JSON.parse(body) as { status: string; info?: string; regeocode?: unknown }
+    if (parsed.status !== '1') throw new Error(parsed.info || '高德返回异常')
+    const address = buildAddress(parsed.regeocode)
+    if (!address) throw new Error('没有解析到地址')
+    pendingAddress.value = address
+    selectedAddress.value = ''
+    notify('已获取当前位置，确认后保存', 'success')
+  } catch (e) {
+    notify((e as Error).message, 'error')
+  } finally {
+    locating.value = false
+  }
+}
+
+/** 用户确认后把预览地址写入 user_profile.address */
+async function onSaveAddress(): Promise<void> {
+  if (!pendingAddress.value) return
+  savingAddress.value = true
+  try {
+    await addAddress({ userId: store.userId, address: pendingAddress.value })
+    selectedAddress.value = pendingAddress.value
+    pendingAddress.value = ''
+    await loadAddresses()
+    notify('地址已保存', 'success')
+  } finally {
+    savingAddress.value = false
+  }
+}
+
+/**
+ * 点击地址项：选中并在地图上定位
+ * @param address 地址文本
+ */
+function selectAddress(address: string): void {
+  selectedAddress.value = address
+  onSelectAddress()
+}
+
+/**
+ * 右键地址项：记录目标并打开删除确认
+ * @param address 地址文本
+ */
+function onAddressContextMenu(address: string): void {
+  deleteTarget.value = address
+  deleteOpen.value = true
+}
+
+/** 确认删除地址，成功后刷新列表 */
+async function onDeleteAddress(): Promise<void> {
+  if (!deleteTarget.value) return
+  deleting.value = true
+  try {
+    await deleteAddress({ userId: store.userId, address: deleteTarget.value })
+    if (selectedAddress.value === deleteTarget.value) selectedAddress.value = ''
+    if (pendingAddress.value === deleteTarget.value) pendingAddress.value = ''
+    notify('地址已删除', 'success')
+    await loadAddresses()
+    deleteOpen.value = false
+    if (selectedAddress.value) onSelectAddress()
+  } finally {
+    deleting.value = false
+    deleteTarget.value = ''
+  }
+}
+
+/** 选择已有地址后，用高德地理编码定位到地图 */
+function onSelectAddress(): void {
+  if (!selectedAddress.value || !geocoder.value) return
+  geocoder.value.getLocation(selectedAddress.value, (status: string, result: any) => {
+    const location = result?.geocodes?.[0]?.location
+    if (status === 'complete' && location) {
+      renderMap(location.lng, location.lat)
+    } else {
+      notify('该地址暂时无法在地图上定位', 'error')
+    }
+  })
+}
+
+onMounted(async () => {
+  await load()
+  await loadAddresses()
+  await initMap()
+  if (selectedAddress.value) onSelectAddress()
+})
 </script>
 
 <template>
@@ -229,7 +440,8 @@ onMounted(load)
           </section>
         </aside>
 
-        <!-- 右栏：资料编辑 -->
+        <!-- 右栏：资料编辑 + 收货地址 -->
+        <div class="space-y-6">
         <section class="rounded-xl border border-line bg-card p-8 max-md:p-5">
           <h2 class="font-display text-2xl">个人资料</h2>
           <p class="mt-1 text-sm text-ink-soft">留空的字段不会被修改。</p>
@@ -264,6 +476,82 @@ onMounted(load)
             </div>
           </form>
         </section>
+
+        <!-- 收货地址 -->
+        <section class="rounded-xl border border-line bg-card p-8 max-md:p-5">
+          <h2 class="flex items-center gap-2 font-display text-2xl">
+            <Icon icon="lucide:map-pin" class="size-5" aria-hidden="true" />收货地址
+          </h2>
+          <p class="mt-1 text-sm text-ink-soft">选择已保存的地址会在地图上定位；也可以获取当前位置，确认后保存。</p>
+
+          <div class="mt-6 space-y-4">
+            <div class="space-y-1.5">
+              <Label class="text-sm font-medium">我的地址</Label>
+              <p class="text-xs text-ink-mute">点击选择并在地图定位，右键可删除。</p>
+              <ul class="mt-2 space-y-2">
+                <li v-for="a in addresses" :key="a">
+                  <button
+                    type="button"
+                    class="w-full break-all rounded-lg border px-3 py-2 text-left text-sm transition-colors"
+                    :class="selectedAddress === a ? 'border-accent bg-accent-soft/50' : 'border-line bg-card hover:bg-accent-soft/30'"
+                    @click="selectAddress(a)"
+                    @contextmenu.prevent="onAddressContextMenu(a)"
+                  >
+                    {{ a }}
+                  </button>
+                </li>
+                <li v-if="!addresses.length" class="rounded-lg border border-dashed border-line px-3 py-4 text-center text-xs text-ink-mute">
+                  还没有保存地址，先用“获取当前位置”添加一条
+                </li>
+              </ul>
+            </div>
+
+            <div v-if="pendingAddress" class="rounded-lg border border-line bg-accent-soft/40 p-4">
+              <p class="text-xs text-ink-mute">待保存地址</p>
+              <p class="mt-1 text-sm leading-6">{{ pendingAddress }}</p>
+              <div class="mt-3 flex justify-end">
+                <button type="button" class="btn btn-primary py-2 text-sm" :disabled="savingAddress" @click="onSaveAddress">
+                  <Icon v-if="savingAddress" icon="lucide:loader-2" class="size-4 animate-spin" aria-hidden="true" />
+                  保存到我的地址
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="btn btn-ghost py-2 text-sm" :disabled="locating" @click="onLocate">
+                <Icon
+                  :icon="locating ? 'lucide:loader-2' : 'lucide:locate-fixed'"
+                  :class="['size-4', locating && 'animate-spin']"
+                  aria-hidden="true"
+                />
+                {{ locating ? '定位中…' : '获取当前位置' }}
+              </button>
+            </div>
+
+            <div>
+              <div ref="mapEl" class="h-[320px] w-full overflow-hidden rounded-xl border border-line bg-accent-soft/30"></div>
+              <p v-if="mapError" class="mt-2 text-xs text-danger">{{ mapError }}</p>
+            </div>
+          </div>
+
+          <AlertDialogRoot :open="deleteOpen" @update:open="deleteOpen = $event">
+            <AlertDialogPortal>
+              <AlertDialogOverlay class="fixed inset-0 z-50 bg-ink/40" />
+              <AlertDialogContent class="fixed left-1/2 top-1/2 z-50 w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-card p-6 shadow-xl outline-none">
+                <AlertDialogTitle class="font-display text-lg">删除这条地址？</AlertDialogTitle>
+                <AlertDialogDescription class="mt-2 break-all text-sm text-ink-soft">{{ deleteTarget }}</AlertDialogDescription>
+                <div class="mt-6 flex items-center justify-end gap-2">
+                  <AlertDialogCancel class="btn btn-ghost py-2 text-sm">取消</AlertDialogCancel>
+                  <button type="button" class="btn btn-danger py-2 text-sm" :disabled="deleting" @click="onDeleteAddress">
+                    <Icon v-if="deleting" icon="lucide:loader-2" class="size-4 animate-spin" aria-hidden="true" />
+                    确认删除
+                  </button>
+                </div>
+              </AlertDialogContent>
+            </AlertDialogPortal>
+          </AlertDialogRoot>
+        </section>
+        </div>
       </div>
     </main>
   </div>

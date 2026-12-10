@@ -198,3 +198,9 @@ export interface LocationDTO {
   longitude: number
   latitude: number
 }
+
+/** 新增收货地址参数 */
+export interface AddressDTO {
+  userId: number
+  address: string
+}

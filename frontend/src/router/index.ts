@@ -41,11 +41,6 @@ const router = createRouter({
       meta: { title: '个人中心' },
     },
     {
-      path: '/map',
-      component: () => import('@/views/map/MapView.vue'),
-      meta: { title: '定位测试' },
-    },
-    {
       path: '/oauth/github/callback',
       component: () => import('@/views/user/GithubCallbackView.vue'),
       meta: { title: 'GitHub 绑定' },
