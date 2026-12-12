@@ -11,12 +11,11 @@ import java.math.BigDecimal;
 public interface MapService {
 
     /**
-     * 根据经纬度获取地理位置描述
+     * 直接根据经纬度调用高德的逆地理编码获取地址名之后
      *
      * @param longitude 经度
      * @param latitude  纬度
-     * @return 逆地理编码结果
      */
-    String getLocation(BigDecimal longitude, BigDecimal latitude);
+    String getAddress(BigDecimal longitude, BigDecimal latitude);
 
 }

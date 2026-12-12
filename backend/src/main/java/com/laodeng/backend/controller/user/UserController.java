@@ -24,6 +24,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -253,6 +254,71 @@ public class UserController {
     @GetMapping("/profile/{userId}")
     public R<UserProfileVO> getUserProfileByUserId(@PathVariable Long userId) {
         return R.success(this.userProfileService.getUserProfileByUserId(userId));
+    }
+
+    /**
+     * 根据用户 id 查询昵称（商品卖家展示用）
+     *
+     * @param userId 用户 id
+     * @return 用户昵称，未设置时返回空字符串
+     */
+    @GetMapping("/profile/nickname/{userId}")
+    public R<String> getNickNameByUserId(@PathVariable Long userId) {
+        return R.success(this.userProfileService.getNickNameByUserId(userId));
+    }
+
+    // ==================== 用户收货地址部分 ====================
+    /**
+     * 查询指定用户的收货地址列表
+     *
+     * @param userId  用户 id
+     * @param request 当前 HTTP 请求，用于校验操作者身份
+     * @return 收货地址列表
+     */
+    @PreAuthorize("hasRole('USER')")
+    @GetMapping("/profile/address/{userId}")
+    public R<List<String>> getAddressesByUserId(@PathVariable Long userId, HttpServletRequest request) {
+        return R.success(this.userProfileService.getAddressesByUserId(userId, request));
+    }
+
+    /**
+     * 新增收货地址
+     *
+     * @param userAddressDTO 用户 id 与地址
+     * @param request        当前 HTTP 请求，用于校验操作者身份
+     * @return 是否新增成功
+     */
+    @PreAuthorize("hasRole('USER')")
+    @PostMapping("/profile/address")
+    public R<Boolean> addAddress(@RequestBody @Valid UserAddressDTO userAddressDTO, HttpServletRequest request) {
+        return R.success(this.userProfileService.addAddress(userAddressDTO, request));
+    }
+
+    /**
+     * 修改收货地址
+     *
+     * @param userAddressUpdateDTO 用户 id、原地址与新地址
+     * @param request              当前 HTTP 请求，用于校验操作者身份
+     * @return 是否修改成功
+     */
+    @PreAuthorize("hasRole('USER')")
+    @PutMapping("/profile/address")
+    public R<Boolean> updateAddress(@RequestBody @Valid UserAddressUpdateDTO userAddressUpdateDTO,
+                                    HttpServletRequest request) {
+        return R.success(this.userProfileService.updateAddress(userAddressUpdateDTO, request));
+    }
+
+    /**
+     * 删除收货地址
+     *
+     * @param userAddressDTO 用户 id 与地址
+     * @param request        当前 HTTP 请求，用于校验操作者身份
+     * @return 是否删除成功
+     */
+    @PreAuthorize("hasRole('USER')")
+    @DeleteMapping("/profile/address")
+    public R<Boolean> deleteAddress(@RequestBody @Valid UserAddressDTO userAddressDTO, HttpServletRequest request) {
+        return R.success(this.userProfileService.deleteAddress(userAddressDTO, request));
     }
 
     // ==================== 账户封禁部分 ====================

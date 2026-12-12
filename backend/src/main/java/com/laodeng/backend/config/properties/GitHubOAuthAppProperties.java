@@ -29,4 +29,22 @@ public class GitHubOAuthAppProperties {
     /** 访问 GitHub 使用的代理端口 */
     private String proxyPort;
 
+    /** state 在 Redis 中的键前缀 */
+    private String statePrefix;
+
+    /** PKCE verifier 在 Redis 中的键前缀 */
+    private String verifierPrefix;
+
+    /** GitHub 授权页面地址 */
+    private String authorizeUrl;
+
+    /** GitHub 换取访问令牌的地址 */
+    private String tokenUrl;
+
+    /** GitHub 获取用户信息的地址 */
+    private String userUrl;
+
+    /** 随机密钥的字节长度 */
+    private int stateLength;
+
 }

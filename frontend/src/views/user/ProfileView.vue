@@ -19,6 +19,7 @@ import {
 } from 'radix-vue'
 import { addAddress, deleteAddress, getAddresses, getLocation, githubAuthorize, githubUnbind, updateProfile, uploadAvatar } from '@/api'
 import BrandMark from '@/components/BrandMark.vue'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import { useUserStore } from '@/stores/user'
 import { fileUrl } from '@/utils/request'
 import { notify } from '@/utils/notify'
@@ -152,6 +153,8 @@ const selectedAddress = ref('')
 const pendingAddress = ref('')
 const locating = ref(false)
 const savingAddress = ref(false)
+/** 最近一次定位的误差半径（米） */
+const locationAccuracy = ref(0)
 /** 右键待删除的地址 */
 const deleteTarget = ref('')
 const deleteOpen = ref(false)
@@ -161,6 +164,8 @@ const mapEl = ref<HTMLDivElement | null>(null)
 const mapInstance = ref<any>(null)
 const markerInstance = ref<any>(null)
 const geocoder = ref<any>(null)
+/** 高德 AMap 命名空间，用于坐标转换 */
+const amapInstance = ref<any>(null)
 
 /**
  * 把地址组件字段统一成字符串（高德无数据时返回空数组）。
@@ -212,10 +217,28 @@ async function initMap(): Promise<void> {
       }
     }
     const AMap = await AMapLoader.load({ key: amapKey, version: '2.0', plugins: ['AMap.Geocoder'] })
+    amapInstance.value = AMap
     if (!mapEl.value) return
-    mapInstance.value = new AMap.Map(mapEl.value, { zoom: 12, center: [116.397428, 39.90923] })
-    markerInstance.value = new AMap.Marker({ position: [116.397428, 39.90923] })
+    // 卫星影像 + 路网标注，细节比标准矢量底图更丰富
+    const satellite = new AMap.TileLayer.Satellite()
+    const roadNet = new AMap.TileLayer.RoadNet()
+    mapInstance.value = new AMap.Map(mapEl.value, {
+      zoom: 17,
+      center: [116.397428, 39.90923],
+      layers: [satellite, roadNet],
+      viewMode: '2D',
+    })
+    markerInstance.value = new AMap.Marker({
+      position: [116.397428, 39.90923],
+      draggable: true,
+      cursor: 'move',
+    })
     markerInstance.value.setMap(mapInstance.value)
+    markerInstance.value.on('dragend', (event: any) => {
+      const lng = Number(event.lnglat.getLng().toFixed(6))
+      const lat = Number(event.lnglat.getLat().toFixed(6))
+      reverseGeocode(lng, lat, '已按拖动位置更新地址').catch((e) => notify((e as Error).message, 'error'))
+    })
     geocoder.value = new AMap.Geocoder()
   } catch (e) {
     mapError.value = e instanceof Error ? e.message : '地图加载失败'
@@ -231,25 +254,45 @@ function renderMap(longitude: number, latitude: number): void {
   if (!mapInstance.value || !markerInstance.value) return
   markerInstance.value.setPosition([longitude, latitude])
   mapInstance.value.setCenter([longitude, latitude])
-  mapInstance.value.setZoom(16)
+  mapInstance.value.setZoom(17)
 }
 
 /**
- * 浏览器定位，经纬度裁剪到 6 位小数以匹配后端校验。
- * @returns 经纬度
+ * 浏览器定位：持续采样 8 秒取精度最高的一次，达到 10 米内立即结束。
+ * @returns 经纬度与误差半径（米）
  */
-function getBrowserPosition(): Promise<{ longitude: number; latitude: number }> {
+function getBrowserPosition(): Promise<{ longitude: number; latitude: number; accuracy: number }> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
       reject(new Error('当前浏览器不支持定位'))
       return
     }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({
-        longitude: Number(pos.coords.longitude.toFixed(6)),
-        latitude: Number(pos.coords.latitude.toFixed(6)),
-      }),
+    let best: GeolocationPosition | null = null
+    let done = false
+    let watchId = -1
+    const finish = () => {
+      if (done) return
+      done = true
+      if (watchId >= 0) navigator.geolocation.clearWatch(watchId)
+      if (best) {
+        resolve({
+          longitude: Number(best.coords.longitude.toFixed(6)),
+          latitude: Number(best.coords.latitude.toFixed(6)),
+          accuracy: Math.round(best.coords.accuracy),
+        })
+      } else {
+        reject(new Error('无法获取当前位置'))
+      }
+    }
+    watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (!best || pos.coords.accuracy < best.coords.accuracy) best = pos
+        if (pos.coords.accuracy <= 10) finish()
+      },
       (err) => {
+        if (best) return
+        done = true
+        if (watchId >= 0) navigator.geolocation.clearWatch(watchId)
         const messages: Record<number, string> = {
           1: '定位权限被拒绝，请在浏览器地址栏左侧允许定位',
           2: '无法获取当前位置，请检查系统定位服务是否开启',
@@ -257,9 +300,59 @@ function getBrowserPosition(): Promise<{ longitude: number; latitude: number }> 
         }
         reject(new Error(messages[err.code] ?? '定位失败'))
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     )
+    window.setTimeout(finish, 8000)
   })
+}
+
+/**
+ * 把浏览器返回的 GPS(WGS-84)坐标转换成高德 GCJ-02 坐标。
+ * 地图未加载或转换失败时退回原坐标，避免阻断地址反查。
+ * @param longitude 经度
+ * @param latitude 纬度
+ * @returns 高德坐标系经纬度
+ */
+function convertGpsToAmap(longitude: number, latitude: number): Promise<{ longitude: number; latitude: number }> {
+  return new Promise((resolve) => {
+    if (!amapInstance.value?.convertFrom) {
+      resolve({ longitude, latitude })
+      return
+    }
+    amapInstance.value.convertFrom([longitude, latitude], 'gps', (status: string, result: any) => {
+      const location = result?.locations?.[0]
+      if (status !== 'complete' || !location) {
+        resolve({ longitude, latitude })
+        return
+      }
+      if (typeof location === 'string') {
+        const [lng, lat] = location.split(',').map(Number)
+        resolve({ longitude: Number(lng.toFixed(6)), latitude: Number(lat.toFixed(6)) })
+        return
+      }
+      resolve({
+        longitude: Number(location.getLng().toFixed(6)),
+        latitude: Number(location.getLat().toFixed(6)),
+      })
+    })
+  })
+}
+
+/**
+ * 按坐标反查地址并写入待保存区
+ * @param longitude 经度
+ * @param latitude 纬度
+ * @param successMessage 成功提示
+ */
+async function reverseGeocode(longitude: number, latitude: number, successMessage = '已获取当前位置，确认后保存'): Promise<void> {
+  const body = await getLocation({ longitude, latitude })
+  const parsed = JSON.parse(body) as { status: string; info?: string; regeocode?: unknown }
+  if (parsed.status !== '1') throw new Error(parsed.info || '高德返回异常')
+  const address = buildAddress(parsed.regeocode)
+  if (!address) throw new Error('没有解析到地址')
+  pendingAddress.value = address
+  selectedAddress.value = ''
+  notify(successMessage, 'success')
 }
 
 /** 获取当前位置并反查地址，只预览，不落库 */
@@ -267,15 +360,11 @@ async function onLocate(): Promise<void> {
   locating.value = true
   try {
     const pos = await getBrowserPosition()
-    renderMap(pos.longitude, pos.latitude)
-    const body = await getLocation(pos)
-    const parsed = JSON.parse(body) as { status: string; info?: string; regeocode?: unknown }
-    if (parsed.status !== '1') throw new Error(parsed.info || '高德返回异常')
-    const address = buildAddress(parsed.regeocode)
-    if (!address) throw new Error('没有解析到地址')
-    pendingAddress.value = address
-    selectedAddress.value = ''
-    notify('已获取当前位置，确认后保存', 'success')
+    locationAccuracy.value = pos.accuracy
+    // 浏览器返回 WGS-84，先转成高德 GCJ-02，避免系统性偏移
+    const converted = await convertGpsToAmap(pos.longitude, pos.latitude)
+    renderMap(converted.longitude, converted.latitude)
+    await reverseGeocode(converted.longitude, converted.latitude)
   } catch (e) {
     notify((e as Error).message, 'error')
   } finally {
@@ -371,6 +460,7 @@ onMounted(async () => {
           <button type="button" class="btn btn-ghost py-2 text-sm" @click="onLogout">
             <Icon icon="lucide:log-out" class="size-4" aria-hidden="true" />退出
           </button>
+          <ThemeToggle />
         </nav>
       </div>
     </header>
@@ -517,7 +607,7 @@ onMounted(async () => {
               </div>
             </div>
 
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap items-center gap-3">
               <button type="button" class="btn btn-ghost py-2 text-sm" :disabled="locating" @click="onLocate">
                 <Icon
                   :icon="locating ? 'lucide:loader-2' : 'lucide:locate-fixed'"
@@ -526,6 +616,9 @@ onMounted(async () => {
                 />
                 {{ locating ? '定位中…' : '获取当前位置' }}
               </button>
+              <span v-if="locationAccuracy > 0" class="text-xs text-ink-mute">
+                定位精度约 ±{{ locationAccuracy }} 米<template v-if="locationAccuracy > 30">，可拖动地图标记微调</template>
+              </span>
             </div>
 
             <div>

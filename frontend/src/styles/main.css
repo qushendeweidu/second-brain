@@ -28,6 +28,31 @@
   --shadow-glow: 0 20px 45px -20px rgb(12 80 192 / 0.55);
 }
 
+/* 深色主题：深灰背景，卡片与边框保留层次，主色提亮保证对比度 */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-paper: #1f1f1f;
+  --color-card: #262626;
+  --color-ink: #f5f7fb;
+  --color-ink-soft: #b7c0cf;
+  --color-ink-mute: #8d96a6;
+  --color-line: #383838;
+  --color-accent: #4f7dff;
+  --color-accent-strong: #7fa0ff;
+  --color-accent-soft: #22304a;
+  --color-heart: #ff6b7d;
+  --color-ok: #6fbf9a;
+  --color-danger: #ff6b5e;
+
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.55), 0 12px 28px -18px rgb(0 0 0 / 0.9);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.65), 0 30px 60px -28px rgb(0 0 0 / 0.95);
+  --shadow-glow: 0 20px 45px -20px rgb(79 125 255 / 0.45);
+}
+
+:root[data-theme='dark'] .surface {
+  border-color: color-mix(in srgb, var(--color-line) 85%, transparent);
+}
+
 html,
 body {
   background: var(--color-paper);

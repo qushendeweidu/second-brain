@@ -2,11 +2,10 @@ package com.laodeng.backend.service.impl;
 
 import cn.hutool.core.util.ObjectUtil;
 import com.laodeng.backend.common.ErrorCode;
+import com.laodeng.backend.config.properties.MapProperties;
 import com.laodeng.backend.exception.ThrowUtils;
 import com.laodeng.backend.service.MapService;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
-import org.checkerframework.checker.units.qual.A;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -26,24 +25,27 @@ import java.math.BigDecimal;
 public class MapServiceImpl implements MapService {
     /** 高德地图服务专用 RestClient，用于发起逆地理编码请求 */
     private final RestClient restClient;
+    /** 高德地图配置：协议、主机、路径与 Key */
+    private final MapProperties mapProperties;
 
     @Autowired
-    public MapServiceImpl(@Qualifier("mapRestClient") RestClient restClient) {
+    public MapServiceImpl(@Qualifier("mapRestClient") RestClient restClient, MapProperties mapProperties) {
         this.restClient = restClient;
+        this.mapProperties = mapProperties;
     }
 
     @Override
-    public String getLocation(BigDecimal longitude, BigDecimal latitude) {
-        String localtion = this.restClient.get()
-                .uri(url -> url.scheme("https")
-                        .host("restapi.amap.com")
-                        .path("/v3/geocode/regeo")
-                        .queryParam("key","4ad2cac442c4f1a4e074aec705a3e156")
+    public String getAddress(BigDecimal longitude, BigDecimal latitude) {
+        String result = this.restClient.get()
+                .uri(url -> url.scheme(this.mapProperties.getScheme())
+                        .host(this.mapProperties.getHost())
+                        .path(this.mapProperties.getReverseMapUrl())
+                        .queryParam("key", this.mapProperties.getKey())
                         .queryParam("location", longitude + "," + latitude)
                         .build())
                 .retrieve()
                 .body(String.class);
-        ThrowUtils.throwIf(ObjectUtil.isEmpty(localtion), ErrorCode.LOCATION_ERROR);
-        return localtion;
+        ThrowUtils.throwIf(ObjectUtil.isEmpty(result), ErrorCode.LOCATION_ERROR);
+        return result;
     }
 }

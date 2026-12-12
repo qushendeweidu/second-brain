@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.laodeng.backend.common.ErrorCode;
 import com.laodeng.backend.config.properties.TokenProperties;
+import com.laodeng.backend.domain.dto.UserAddressDTO;
+import com.laodeng.backend.domain.dto.UserAddressUpdateDTO;
 import com.laodeng.backend.domain.dto.UserProfileUpdateDTO;
 import com.laodeng.backend.domain.po.UserProfile;
 import com.laodeng.backend.domain.vo.UserProfileVO;
@@ -24,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.AntPathMatcher;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -90,6 +93,16 @@ public class UserProfileServiceImpl extends ServiceImpl<UserProfileMapper, UserP
     }
 
     @Override
+    public String getNickNameByUserId(Long userId) {
+        ThrowUtils.throwIf(ObjectUtil.isEmpty(userId), ErrorCode.PARAMS_ERROR);
+        UserProfile userProfile = this.getOne(new LambdaQueryWrapper<UserProfile>()
+                .select(UserProfile::getNickName)
+                .eq(UserProfile::getUserId, userId));
+        ThrowUtils.throwIf(userProfile == null, ErrorCode.NOT_FOUND_ERROR, "用户不存在");
+        return ObjectUtil.isEmpty(userProfile.getNickName()) ? "" : userProfile.getNickName();
+    }
+
+    @Override
     public UserProfileVO getUserProfileBySelf() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         ThrowUtils.throwIf(auth == null || !(auth.getPrincipal() instanceof Long), ErrorCode.NOT_LOGIN_ERROR);
@@ -105,6 +118,57 @@ public class UserProfileServiceImpl extends ServiceImpl<UserProfileMapper, UserP
         ThrowUtils.throwIf(!result, ErrorCode.NOT_FOUND_ERROR);
     }
 
+    @Override
+    public List<String> getAddressesByUserId(Long userId, HttpServletRequest request) {
+        ThrowUtils.throwIf(ObjectUtil.isEmpty(userId), ErrorCode.PARAMS_ERROR);
+        checkManagePermission(userId, request);
+        return getAddressList(getProfile(userId));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean addAddress(UserAddressDTO userAddressDTO, HttpServletRequest request) {
+        checkManagePermission(userAddressDTO.getUserId(), request);
+        UserProfile userProfile = getProfile(userAddressDTO.getUserId());
+        List<String> addresses = getAddressList(userProfile);
+        ThrowUtils.throwIf(addresses.contains(userAddressDTO.getAddress()), ErrorCode.PARAMS_ERROR, "该地址已存在");
+        addresses.add(userAddressDTO.getAddress());
+        userProfile.setAddresses(addresses);
+        ThrowUtils.throwIf(!this.updateById(userProfile), ErrorCode.USER_UPDATE_ERROR);
+        return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateAddress(UserAddressUpdateDTO userAddressUpdateDTO, HttpServletRequest request) {
+        checkManagePermission(userAddressUpdateDTO.getUserId(), request);
+        UserProfile userProfile = getProfile(userAddressUpdateDTO.getUserId());
+        List<String> addresses = getAddressList(userProfile);
+        int index = addresses.indexOf(userAddressUpdateDTO.getOldAddress());
+        ThrowUtils.throwIf(index < 0, ErrorCode.NOT_FOUND_ERROR, "原地址不存在");
+        // 新旧地址一致时视为修改成功，避免重复校验
+        if (ObjectUtil.equal(userAddressUpdateDTO.getOldAddress(), userAddressUpdateDTO.getNewAddress())) {
+            return true;
+        }
+        ThrowUtils.throwIf(addresses.contains(userAddressUpdateDTO.getNewAddress()), ErrorCode.PARAMS_ERROR, "新地址已存在");
+        addresses.set(index, userAddressUpdateDTO.getNewAddress());
+        userProfile.setAddresses(addresses);
+        ThrowUtils.throwIf(!this.updateById(userProfile), ErrorCode.USER_UPDATE_ERROR);
+        return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean deleteAddress(UserAddressDTO userAddressDTO, HttpServletRequest request) {
+        checkManagePermission(userAddressDTO.getUserId(), request);
+        UserProfile userProfile = getProfile(userAddressDTO.getUserId());
+        List<String> addresses = getAddressList(userProfile);
+        ThrowUtils.throwIf(!addresses.remove(userAddressDTO.getAddress()), ErrorCode.NOT_FOUND_ERROR, "地址不存在");
+        userProfile.setAddresses(addresses);
+        ThrowUtils.throwIf(!this.updateById(userProfile), ErrorCode.USER_UPDATE_ERROR);
+        return true;
+    }
+
     /**
      * 获取用户配置文件类
      * @param userId 用户 id
@@ -115,6 +179,18 @@ public class UserProfileServiceImpl extends ServiceImpl<UserProfileMapper, UserP
                 .eq(UserProfile::getUserId, userId));
         ThrowUtils.throwIf(userProfile == null, ErrorCode.NOT_FOUND_ERROR);
         return userProfile;
+    }
+
+    /**
+     * 获取可修改的地址列表副本，避免直接操作实体内部的集合
+     *
+     * @param userProfile 用户资料实体
+     * @return 可修改的地址列表，原字段为空时返回空列表
+     */
+    private List<String> getAddressList(UserProfile userProfile) {
+        return ObjectUtil.isEmpty(userProfile.getAddresses())
+                ? new ArrayList<>()
+                : new ArrayList<>(userProfile.getAddresses());
     }
 
     /**

@@ -45,22 +45,10 @@ public class GitHubLoginHandle {
     private final RestClient gitHubClient;
     /** GitHub OAuth 应用配置 */
     private final GitHubOAuthAppProperties gitHubOAuthAppProperties;
-    /** GitHub 授权页面地址 */
-    private final String AUTHOTIZEURL;
-    /** GitHub 换取访问令牌的地址 */
-    private final String TOKEN_URL;
-    /** GitHub 获取用户信息的地址 */
-    private final String USER_URL;
     /** 生成随机密钥的安全随机数生成器 */
     private final SecureRandom RANDOM;
-    /** state 在 redis 中的键前缀 */
-    private final String PREFIX;
-    /** PKCE verifier 在 redis 中的键前缀 */
-    private final String VERPREFIX;
     /** Redis 安全令牌处理器 */
     private final RedisSecurityHandle redisSecurityHandle;
-    /** 随机密钥的字节长度 */
-    private final int generateStateLength;
     /** Token 配置属性 */
     private final TokenProperties tokenProperties;
     /** JWT 工具类 */
@@ -77,12 +65,6 @@ public class GitHubLoginHandle {
         this.redisSecurityHandle = redisSecurityHandle;
         this.gitHubClient = restClient;
         this.RANDOM = new SecureRandom();
-        this.PREFIX = "oauth:state:";
-        this.VERPREFIX = "oauth:verifier:";
-        this.AUTHOTIZEURL= "https://github.com/login/oauth/authorize";
-        this.TOKEN_URL = "https://github.com/login/oauth/access_token";
-        this.USER_URL = "https://api.github.com/user";
-        this.generateStateLength = 32;
         this.tokenProperties = tokenProperties;
         this.jwtUtils = jwtUtils;
     }
@@ -97,9 +79,9 @@ public class GitHubLoginHandle {
      * @param error 错误标识，成功时为空
      * @param errorDescription 错误描述，成功时为空
      */
-    @JsonIgnoreProperties(ignoreUnknown = true)   // GitHub 多返回字段也不报错
+    @JsonIgnoreProperties(ignoreUnknown = true)   // 忽略不在当前响应属性映射的键值对
     public record GithubTokenResponse(
-            @JsonProperty("access_token") String accessToken,   // GitHub 用下划线，Java 用驼峰，靠注解映射
+            @JsonProperty("access_token") String accessToken,  // json键名映射
             @JsonProperty("token_type") String tokenType,
             String scope,
             String error,
@@ -130,10 +112,10 @@ public class GitHubLoginHandle {
         Long userId = (Long)authentication.getPrincipal();
         ThrowUtils.throwIf(ObjectUtil.isEmpty(userId),ErrorCode.NOT_LOGIN_ERROR);
         // state密钥创建存入redis并返回
-        String generateState = generateSecret(this.PREFIX+userId,userId);
+        String generateState = generateSecret(this.gitHubOAuthAppProperties.getStatePrefix()+userId);
         // verifier密钥创建并存入redis并返回
-        String generateVerifier = generateSecret(this.VERPREFIX+userId,userId);
-        return UriComponentsBuilder.fromUriString(this.AUTHOTIZEURL)
+        String generateVerifier = generateSecret(this.gitHubOAuthAppProperties.getVerifierPrefix()+userId);
+        return UriComponentsBuilder.fromUriString(this.gitHubOAuthAppProperties.getAuthorizeUrl())
                 .queryParam("client_id", this.gitHubOAuthAppProperties.getClientId())
                 .queryParam("redirect_uri", this.gitHubOAuthAppProperties.getRedirectUri())
                 .queryParam("state", generateState) // 一次性防伪密钥
@@ -171,8 +153,8 @@ public class GitHubLoginHandle {
             throw new BusinessException(ErrorCode.PARAMS_EMPTY_ERROR);
         }
         // 两个 key 都"读取并删除"
-        String savedState = this.redisSecurityHandle.deleteAndGetSecurityKey(this.PREFIX + userId);
-        String verifier = this.redisSecurityHandle.deleteAndGetSecurityKey(this.VERPREFIX + userId);
+        String savedState = this.redisSecurityHandle.deleteAndGetSecurityKey(this.gitHubOAuthAppProperties.getStatePrefix() + userId);
+        String verifier = this.redisSecurityHandle.deleteAndGetSecurityKey(this.gitHubOAuthAppProperties.getVerifierPrefix() + userId);
         ThrowUtils.throwIf(savedState == null || verifier == null ||
                         !MessageDigest.isEqual(state.getBytes(StandardCharsets.UTF_8),savedState.getBytes(StandardCharsets.UTF_8)),
                 ErrorCode.VERIFIER_ERROR); // 过期、伪造、CSRF 都将异常在这里抛出
@@ -199,7 +181,7 @@ public class GitHubLoginHandle {
 
         try {
             res = this.gitHubClient.post()
-                    .uri(TOKEN_URL)
+                    .uri(this.gitHubOAuthAppProperties.getTokenUrl())
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .accept(MediaType.APPLICATION_JSON)   // 不加会返回表单字符串，解析失败
                     .body(form)
@@ -231,7 +213,7 @@ public class GitHubLoginHandle {
         GithubUser user;
         try {
             user = this.gitHubClient.get()
-                    .uri(this.USER_URL)
+                    .uri(this.gitHubOAuthAppProperties.getUserUrl())
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                     .header(HttpHeaders.ACCEPT, "application/vnd.github+json")
                     .retrieve()//从这里开始获得响应
@@ -250,11 +232,10 @@ public class GitHubLoginHandle {
      * 生成并保存加密密钥，5 分钟过期
      *
      * @param key redis 中的存储键
-     * @param userId 当前登录用户 id
      * @return 生成的随机密钥
      */
-    public String generateSecret(String key , Long userId) {
-        byte[] bytes = new byte[this.generateStateLength];
+    public String generateSecret(String key) {
+        byte[] bytes = new byte[this.gitHubOAuthAppProperties.getStateLength()];
         this.RANDOM.nextBytes(bytes);
         //.withoutPadding()：去除填充字符（=）
         //Base64.getUrlEncoder()：URL 安全编码器

@@ -49,6 +49,12 @@ jwt:
 
 
 app:
+  gaode:
+    scheme: ${GAODE_SCHEME}
+    host: ${GAODE_HOST}
+    key: ${GAODE_KEY}
+    reverse-map-url: ${REVERSE_MAP_URL}
+    map-api-url: ${MAP_API_URL}
   security:
     whitelist:
       - /user/login
@@ -139,6 +145,12 @@ github:
     redirect-uri: ${CALLBACK_ADDRESS}
     proxy-host: ${PROXY_HOST}
     proxy-port: ${PROXY_PORT}
+    state-prefix: ${GITHUB_STATE_PREFIX}
+    verifier-prefix: ${GITHUB_VERIFIER_PREFIX}
+    authorize-url: ${GITHUB_AUTHORIZE_URL}
+    token-url: ${GITHUB_TOKEN_URL}
+    user-url: ${GITHUB_USER_URL}
+    state-length: ${GITHUB_STATE_LENGTH}
 
 
 

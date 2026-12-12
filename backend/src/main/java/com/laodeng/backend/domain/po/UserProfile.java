@@ -3,6 +3,7 @@ package com.laodeng.backend.domain.po;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -12,6 +13,7 @@ import lombok.experimental.Accessors;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * @author laodeng
@@ -25,7 +27,7 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @NoArgsConstructor
 @AllArgsConstructor
-@TableName(value = "user_profile")
+@TableName(value = "user_profile", autoResultMap = true)
 public class UserProfile {
     /** 用户资料主键ID */
     @TableId
@@ -48,6 +50,9 @@ public class UserProfile {
     /** 个人简介 */
     @TableField("bio")
     private String bio;
+    /** 收货地址列表，以 JSON 形式存储 */
+    @TableField(value = "address", typeHandler = JacksonTypeHandler.class)
+    private List<String> addresses;
     /** 创建时间 */
     @TableField("create_time")
     private LocalDateTime createTime;

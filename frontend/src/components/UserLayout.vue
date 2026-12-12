@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import logo from '@/assets/logo.png'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import { useUserStore } from '@/stores/user'
 import { fileUrl } from '@/utils/request'
 
@@ -99,7 +100,8 @@ onMounted(() => {
           >
             <Icon icon="lucide:log-out" class="size-4" aria-hidden="true" />
           </button>
-          <RouterLink v-else to="/login" class="btn btn-primary !px-4 !py-2 text-sm">登录</RouterLink>
+          <ThemeToggle />
+          <RouterLink v-if="!store.isLogin" to="/login" class="btn btn-primary !px-4 !py-2 text-sm">登录</RouterLink>
         </div>
       </div>
 
