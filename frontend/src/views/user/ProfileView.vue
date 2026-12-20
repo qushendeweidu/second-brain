@@ -151,6 +151,8 @@ const amapSecurityCode = import.meta.env.VITE_AMAP_SECURITY_CODE as string | und
 const addresses = ref<string[]>([])
 const selectedAddress = ref('')
 const pendingAddress = ref('')
+/** 高德不返回单元/房号，由用户手动补充 */
+const addressExtra = ref('')
 const locating = ref(false)
 const savingAddress = ref(false)
 /** 最近一次定位的误差半径（米） */
@@ -178,19 +180,45 @@ function pickText(value: string | string[] | undefined): string {
 }
 
 /**
- * 从高德 regeo 结果中拼接完整地址：优先 formatted_address，缺失时用省市区街道空格拼接。
+ * 从高德 regeo 结果中拼接完整地址。
+ * formatted_address 一般只到街道门牌，这里补充小区、楼栋、门牌号和最近 POI。
  * @param regeocode 高德 regeocode 对象
  * @returns 完整地址字符串
  */
 function buildAddress(regeocode: any): string {
-  const formatted = regeocode?.formatted_address
-  if (typeof formatted === 'string' && formatted.trim()) return formatted.trim()
-  const c = regeocode?.addressComponent
-  if (!c) return ''
-  const street = c.streetNumber ? `${pickText(c.streetNumber.street)}${pickText(c.streetNumber.number)}` : ''
-  return [pickText(c.province), pickText(c.city), pickText(c.district), pickText(c.township), street]
+  if (!regeocode) return ''
+  const c = regeocode.addressComponent ?? {}
+  const sn = c.streetNumber ?? {}
+  const base = pickText(regeocode.formatted_address).trim()
+  const details = [
+    pickText(c.neighborhood?.name),
+    pickText(c.building?.name),
+    pickText(sn.number),
+    pickText(regeocode.pois?.[0]?.name),
+  ]
+    .map((v) => v.trim())
     .filter(Boolean)
-    .join(' ')
+  const parts = base
+    ? [base, ...details]
+    : [
+        pickText(c.province),
+        pickText(c.city),
+        pickText(c.district),
+        pickText(c.township),
+        pickText(sn.street),
+        pickText(sn.number),
+        ...details,
+      ].filter(Boolean)
+  // 去掉完全重复和被更长片段包含的短片段
+  const result: string[] = []
+  for (const p of parts) {
+    if (result.some((r) => r.includes(p))) continue
+    for (let i = result.length - 1; i >= 0; i -= 1) {
+      if (p.includes(result[i])) result.splice(i, 1)
+    }
+    result.push(p)
+  }
+  return result.join(' ')
 }
 
 /** 加载当前用户的收货地址列表 */
@@ -351,6 +379,7 @@ async function reverseGeocode(longitude: number, latitude: number, successMessag
   const address = buildAddress(parsed.regeocode)
   if (!address) throw new Error('没有解析到地址')
   pendingAddress.value = address
+  addressExtra.value = ''
   selectedAddress.value = ''
   notify(successMessage, 'success')
 }
@@ -377,9 +406,12 @@ async function onSaveAddress(): Promise<void> {
   if (!pendingAddress.value) return
   savingAddress.value = true
   try {
-    await addAddress({ userId: store.userId, address: pendingAddress.value })
-    selectedAddress.value = pendingAddress.value
+    // 高德只能到楼栋/门牌，单元和房号由用户补充后一起保存
+    const fullAddress = [pendingAddress.value.trim(), addressExtra.value.trim()].filter(Boolean).join(' ')
+    await addAddress({ userId: store.userId, address: fullAddress })
+    selectedAddress.value = fullAddress
     pendingAddress.value = ''
+    addressExtra.value = ''
     await loadAddresses()
     notify('地址已保存', 'success')
   } finally {
@@ -599,6 +631,12 @@ onMounted(async () => {
             <div v-if="pendingAddress" class="rounded-lg border border-line bg-accent-soft/40 p-4">
               <p class="text-xs text-ink-mute">待保存地址</p>
               <p class="mt-1 text-sm leading-6">{{ pendingAddress }}</p>
+              <input
+                v-model="addressExtra"
+                type="text"
+                class="mt-2 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-accent"
+                placeholder="补充单元/房号，如 3 单元 502"
+              />
               <div class="mt-3 flex justify-end">
                 <button type="button" class="btn btn-primary py-2 text-sm" :disabled="savingAddress" @click="onSaveAddress">
                   <Icon v-if="savingAddress" icon="lucide:loader-2" class="size-4 animate-spin" aria-hidden="true" />

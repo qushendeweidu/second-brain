@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.laodeng.backend.annotation.HotDataEvict;
 import com.laodeng.backend.common.CustomPage;
 import com.laodeng.backend.common.ErrorCode;
 import com.laodeng.backend.common.PageResult;
@@ -64,6 +65,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     private final PasswordEncoder passwordEncoder;
     /** JWT 工具类，用于签发、校验与交换 token */
     private final JwtUtils jwtUtils;
+    private  final static String PREFIX = "user";
 
     /**
      * 登陆
@@ -116,6 +118,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     @Transactional(rollbackFor = DuplicateKeyException.class)
+    @HotDataEvict(prefix = UserServiceImpl.PREFIX,key = "userCreateDTO.")
     public Long createUser(UserCreateDTO userCreateDTO) {
         return this.userProxyRepository.createUser(userCreateDTO);
     }
@@ -162,12 +165,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         ThrowUtils.throwIf(user == null, ErrorCode.USER_NOT_FOUND_ERROR);
 
         if (CharSequenceUtil.isNotBlank(userUpdateDTO.getUsername()) && !ObjectUtil.equal(user.getUsername(), userUpdateDTO.getUsername())) {
-            try {
-                user.setUsername(userUpdateDTO.getUsername());
-            } catch (DuplicateKeyException e) {
-                log.error("当前用户名重复触发唯一约束导致异常抛出给spring");
-                throw new RuntimeException(e);
-            }
+            user.setUsername(userUpdateDTO.getUsername());
         }
         if (CharSequenceUtil.isNotBlank(userUpdateDTO.getPassword())) {
             user.setPassword(this.passwordEncoder.encode(userUpdateDTO.getPassword()));

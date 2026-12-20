@@ -58,8 +58,8 @@ public class RedisConfig {
      * @return 热数据用的 RedisTemplate
      */
     @Bean(value = "hotDataRedisTemplate")
-    public RedisTemplate<String, String> hotDataRedisTemplate() {
-        RedisTemplateFactory<String> redisTemplateFactory = new RedisTemplateFactory<>(String.class);
+    public RedisTemplate<String, Object> hotDataRedisTemplate() {
+        RedisTemplateFactory<Object> redisTemplateFactory = new RedisTemplateFactory<>(Object.class);
         LettuceConnectionFactory lettuceConnectionFactory = redisTemplateFactory.createConnectionFactory(this.redisProperties.getSources().get("hot-data"), this.clientResources);
         return redisTemplateFactory.createTemplate(lettuceConnectionFactory);
     }

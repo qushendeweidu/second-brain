@@ -17,7 +17,6 @@ import java.nio.charset.StandardCharsets;
  * @description Gson序列化器
  */
 
-@Log4j2
 public class GsonRedisSerializer<T> implements RedisSerializer<T> {
     /** 目标类型，反序列化时由 Gson 按此类型还原对象 */
     private final Class<T> clazz;
@@ -33,7 +32,7 @@ public class GsonRedisSerializer<T> implements RedisSerializer<T> {
 
     @Override
     public byte[] serialize(@Nullable T value) throws SerializationException {
-        if (value == null){
+        if (ObjectUtil.isEmpty(value)){
             return new byte[0];
         }
         return this.gson.toJson(value).getBytes(StandardCharsets.UTF_8);

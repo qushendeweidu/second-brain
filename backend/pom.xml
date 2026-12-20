@@ -148,8 +148,6 @@
                         <exclude>
                             <groupId>org.projectlombok</groupId>
                             <artifactId>lombok</artifactId>
-                            <version>${spring-lombok-version}</version>
-                            <optional>true</optional>
                         </exclude>
                     </excludes>
                 </configuration>

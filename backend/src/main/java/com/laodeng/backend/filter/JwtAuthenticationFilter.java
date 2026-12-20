@@ -65,8 +65,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain filterChain) throws ServletException, IOException {
-        log.info("当前线程: {}", Thread.currentThread().getName());
-        long startTime = System.currentTimeMillis();
         try {
             String accessToken = request.getHeader(this.tokenProperties.getAccess()); // 从请求中获取短时token
             String refreshToken = request.getHeader(this.tokenProperties.getRefresh()); // 从请求中获取长Token
@@ -126,11 +124,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     new AuthenticationCredentialsNotFoundException(e.getMessage(), e));
             return;
         }
-        try {
-            filterChain.doFilter(request, response);
-        } finally {
-            log.info("请求耗时: {} ms", System.currentTimeMillis() - startTime);
-        }
+        filterChain.doFilter(request, response);
     }
 
     /**

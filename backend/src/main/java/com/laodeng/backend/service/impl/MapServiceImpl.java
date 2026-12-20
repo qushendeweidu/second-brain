@@ -42,6 +42,7 @@ public class MapServiceImpl implements MapService {
                         .path(this.mapProperties.getReverseMapUrl())
                         .queryParam("key", this.mapProperties.getKey())
                         .queryParam("location", longitude + "," + latitude)
+                        .queryParam("extensions", "all")
                         .build())
                 .retrieve()
                 .body(String.class);

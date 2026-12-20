@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.laodeng.backend.annotation.HotDataDefend;
+import com.laodeng.backend.annotation.HotDataEvict;
 import com.laodeng.backend.common.ErrorCode;
 import com.laodeng.backend.common.PageResult;
 import com.laodeng.backend.domain.dto.*;
@@ -39,6 +41,7 @@ import java.util.List;
 public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements GoodsService {
     /** MinIO 工具类，用于上传商品图片 */
     private final MinIOUtils minIOUtils;
+    private final static String PREFIX = "goods";
 
     /**
      * 创建商品：卖家从当前登录态获取，忽略请求体中的卖家字段，防止伪造归属。
@@ -65,6 +68,7 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @HotDataEvict(prefix = GoodsServiceImpl.PREFIX,key = "goodsUpdateDTO.id")
     public boolean updateGoods(GoodsUpdateDTO goodsUpdateDTO) {
         Goods existing = getExistingGoods(goodsUpdateDTO.getId());
         checkOwner(existing);
@@ -88,6 +92,7 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @HotDataEvict(prefix = GoodsServiceImpl.PREFIX,key = "id")
     public void deleteGoods(Long id) {
         Goods existing = getExistingGoods(id);
         checkOwner(existing);
@@ -102,6 +107,7 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
      * @return 商品 VO
      */
     @Override
+    @HotDataDefend(prefix = GoodsServiceImpl.PREFIX,key = "id")
     public GoodsVO getGoodsVOById(Long id) {
         Goods goods = getExistingGoods(id);
         return BeanUtil.copyProperties(goods, GoodsVO.class);
@@ -144,6 +150,7 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
      * @param httpServletRequest 当前 HTTP 请求，用于校验操作人身份
      */
     @Override
+    @HotDataEvict(prefix = GoodsServiceImpl.PREFIX, key = "goodsLoadImageDTO.goodsId")
     public String uploadGoodsImage(GoodsLoadImageDTO goodsLoadImageDTO, HttpServletRequest httpServletRequest) {
         Goods goods = checkManagePermission(httpServletRequest,goodsLoadImageDTO);
         ThrowUtils.throwIf(ObjectUtil.isEmpty(goods), ErrorCode.NO_ROLE_ERROR);

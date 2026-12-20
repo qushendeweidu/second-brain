@@ -8,15 +8,12 @@ import com.laodeng.backend.common.ErrorCode;
 import com.laodeng.backend.domain.dto.UserRestrictDTO;
 import com.laodeng.backend.domain.po.UserRestrict;
 import com.laodeng.backend.exception.ThrowUtils;
-import com.laodeng.backend.handler.RedisDataHandle;
 import com.laodeng.backend.handler.RedisSecurityHandle;
 import com.laodeng.backend.mapper.UserRestrictMapper;
 import com.laodeng.backend.service.UserRestrictService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
-
-import java.util.concurrent.TimeUnit;
 
 /**
  * @author laodeng
