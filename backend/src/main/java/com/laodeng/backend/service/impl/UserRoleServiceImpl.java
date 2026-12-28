@@ -78,6 +78,8 @@ public class UserRoleServiceImpl extends ServiceImpl<UserRoleMapper, UserRole> i
     private UserRoleVO toVO(UserRole userRole) {
         UserRoleVO userRoleVO = new UserRoleVO();
         BeanUtil.copyProperties(userRole, userRoleVO);
+        userRoleVO.setId(String.valueOf(userRole.getId()));
+        userRoleVO.setUserId(String.valueOf(userRole.getUserId()));
         return userRoleVO;
     }
 

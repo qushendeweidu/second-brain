@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import 'element-plus/dist/index.css'
 import { ElButton, ElConfigProvider, ElMenu, ElMenuItem, ElIcon } from 'element-plus'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
-import { Expand, Shop, SwitchButton, User, UserFilled } from '@element-plus/icons-vue'
+import { Expand, Shop, SwitchButton, Tickets, User, UserFilled } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import logo from '@/assets/logo.png'
 
@@ -38,6 +38,10 @@ function onLogout(): void {
           <ElMenuItem index="/admin/users">
             <ElIcon><User /></ElIcon>
             <span>用户管理</span>
+          </ElMenuItem>
+          <ElMenuItem index="/admin/orders">
+            <ElIcon><Tickets /></ElIcon>
+            <span>订单管理</span>
           </ElMenuItem>
         </ElMenu>
       </aside>

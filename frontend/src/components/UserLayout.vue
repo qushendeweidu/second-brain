@@ -19,6 +19,7 @@ const router = useRouter()
 const navItems = computed(() => {
   const items = [
     { to: '/shop', label: '商城', icon: 'lucide:store' },
+    { to: '/orders', label: '我的订单', icon: 'lucide:receipt-text' },
     { to: '/me', label: '个人中心', icon: 'lucide:user-round' },
   ]
   if (store.isAdmin) items.push({ to: '/admin', label: '管理后台', icon: 'lucide:shield-check' })

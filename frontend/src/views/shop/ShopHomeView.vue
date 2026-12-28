@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import UserLayout from '@/components/UserLayout.vue'
 import GoodsCard from '@/components/GoodsCard.vue'
+import BuyGoodsDialog from '@/components/BuyGoodsDialog.vue'
 import * as api from '@/api'
 import { useUserStore } from '@/stores/user'
 import type { GoodsVO } from '@/types'
@@ -38,11 +39,29 @@ function canManage(goods: GoodsVO): boolean {
 /** 是否存在当前用户可维护的商品，用于显示操作提示 */
 const hasManageable = computed(() => list.value.some(canManage))
 
+/** 下单弹窗状态 */
+const buyOpen = ref(false)
+const buyGoods = ref<GoodsVO | null>(null)
+
+/**
+ * 打开下单弹窗。
+ * @param goods 目标商品
+ */
+function onBuy(goods: GoodsVO): void {
+  buyGoods.value = goods
+  buyOpen.value = true
+}
+
+/** 下单成功后刷新列表，同步最新库存 */
+function onOrderDone(): void {
+  fetchPage(true)
+}
+
 /**
  * 图片上传成功后就地更新列表里的商品图片，避免整页刷新。
  * @param payload 商品 id 与新的图片对象名
  */
-function onImageUploaded(payload: { id: number; image: string }): void {
+function onImageUploaded(payload: { id: string; image: string }): void {
   const target = list.value.find((item) => item.id === payload.id)
   if (target) target.image = payload.image
 }
@@ -196,6 +215,7 @@ onMounted(() => fetchPage(true))
             :index="i"
             :editable="canManage(item)"
             @uploaded="onImageUploaded"
+            @buy="onBuy"
           />
         </div>
 
@@ -210,5 +230,7 @@ onMounted(() => fetchPage(true))
         </div>
       </template>
     </section>
+
+    <BuyGoodsDialog v-model="buyOpen" :goods="buyGoods" @done="onOrderDone" />
   </UserLayout>
 </template>

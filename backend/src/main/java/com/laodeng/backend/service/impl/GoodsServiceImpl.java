@@ -55,6 +55,8 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         Goods goods = new Goods();
         BeanUtil.copyProperties(goodsCreateDTO, goods);
         goods.setSellerUserId((Long) getAuthentication().getPrincipal());
+        // 新建商品默认上架，由卖家通过更新接口调整上下架
+        goods.setStatus(1);
         boolean saved = this.save(goods);
         ThrowUtils.throwIf(!saved, ErrorCode.OPERATION_ERROR);
         return goods.getId();
@@ -75,6 +77,8 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         ThrowUtils.throwIf(
                 ObjectUtil.isEmpty(goodsUpdateDTO.getName())
                         && ObjectUtil.isEmpty(goodsUpdateDTO.getPrice())
+                        && ObjectUtil.isEmpty(goodsUpdateDTO.getStock())
+                        && ObjectUtil.isEmpty(goodsUpdateDTO.getStatus())
                         && ObjectUtil.isEmpty(goodsUpdateDTO.getImage())
                         && ObjectUtil.isEmpty(goodsUpdateDTO.getDescription()),
                 ErrorCode.PARAMS_EMPTY_ERROR);
@@ -110,11 +114,12 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
     @HotDataDefend(prefix = GoodsServiceImpl.PREFIX,key = "id")
     public GoodsVO getGoodsVOById(Long id) {
         Goods goods = getExistingGoods(id);
-        return BeanUtil.copyProperties(goods, GoodsVO.class);
+        return toVO(goods);
     }
 
     /**
-     * 分页查询商品：支持名称模糊匹配与卖家精确筛选，按创建时间倒序。
+     * 分页查询商品：支持名称模糊匹配、卖家与状态筛选，按创建时间倒序。
+     * 未指定状态时仅返回上架且有库存的在售商品，下架或售罄商品不对外展示。
      *
      * @param goodsQueryDTO 查询条件与分页参数
      * @return 分页结果
@@ -137,10 +142,28 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         queryWrapper.like(ObjectUtil.isNotEmpty(goodsQueryDTO.getName()), Goods::getName, goodsQueryDTO.getName())
                 .eq(ObjectUtil.isNotEmpty(goodsQueryDTO.getSellerUserId()), Goods::getSellerUserId, goodsQueryDTO.getSellerUserId())
                 .orderByDesc(Goods::getCreateTime);
+        if (ObjectUtil.isEmpty(goodsQueryDTO.getStatus())) {
+            queryWrapper.eq(Goods::getStatus, 1).gt(Goods::getStock, 0);
+        } else {
+            queryWrapper.eq(Goods::getStatus, goodsQueryDTO.getStatus());
+        }
 
         Page<Goods> page = this.page(new Page<>(pageNum, pageSize), queryWrapper);
-        List<GoodsVO> records = BeanUtil.copyToList(page.getRecords(), GoodsVO.class);
+        List<GoodsVO> records = page.getRecords().stream().map(this::toVO).toList();
         return PageResult.of(records, page.getTotal(), page.getCurrent(), page.getSize());
+    }
+
+    /**
+     * 将商品实体转为视图对象，id 类字段统一转字符串返回，避免前端 JS 精度丢失
+     *
+     * @param goods 商品实体
+     * @return 商品视图对象
+     */
+    private GoodsVO toVO(Goods goods) {
+        GoodsVO goodsVO = BeanUtil.copyProperties(goods, GoodsVO.class);
+        goodsVO.setId(ObjectUtil.isEmpty(goods.getId()) ? null : String.valueOf(goods.getId()));
+        goodsVO.setSellerUserId(ObjectUtil.isEmpty(goods.getSellerUserId()) ? null : String.valueOf(goods.getSellerUserId()));
+        return goodsVO;
     }
 
     /**

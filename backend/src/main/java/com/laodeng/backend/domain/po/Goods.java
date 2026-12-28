@@ -39,6 +39,10 @@ public class Goods {
     @TableField("price")
     private BigDecimal price;
 
+    /** 剩余库存数量 */
+    @TableField("stock")
+    private Integer stock;
+
     /** 商品图片对象名 */
     @TableField("image")
     private String image;
@@ -50,6 +54,13 @@ public class Goods {
     /** 商品简介 */
     @TableField("description")
     private String description;
+
+    /** 商品状态 1:上架 0:下架 */
+    @TableField("status")
+    private Integer status;
+
+    /** 逻辑删除标记：0 未删除，已删除时写入主键 id，由全局 logic-delete-field 识别 */
+    private Long deleted;
 
     /** 创建时间 */
     @TableField("create_time")

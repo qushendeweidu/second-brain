@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   ElAvatar,
   ElButton,
@@ -21,7 +22,7 @@ import {
   vLoading,
 } from 'element-plus'
 import { ArrowDown, Plus, Refresh, Search } from '@element-plus/icons-vue'
-import { deleteUser, deleteUserRole, listUsers } from '@/api'
+import { deleteUser, deleteUserOrders, deleteUserRole, listUsers } from '@/api'
 import type { UserQueryDTO, UserStatus, UserVO } from '@/types'
 import { fileUrl } from '@/utils/request'
 import { formatTime } from '@/utils/format'
@@ -30,6 +31,8 @@ import UserFormDialog from './components/UserFormDialog.vue'
 import RoleDialog from './components/RoleDialog.vue'
 import ControlDialog from './components/ControlDialog.vue'
 import UserDetailDrawer from './components/UserDetailDrawer.vue'
+
+const router = useRouter()
 
 /** 筛选表单（空值不提交） */
 const filters = reactive({
@@ -150,6 +153,22 @@ async function onDeleteRole(row: UserVO): Promise<void> {
 }
 
 /**
+ * 删除该用户作为买家的全部订单（逻辑删除，二次确认）。
+ * @param row 目标用户
+ */
+async function onDeleteOrders(row: UserVO): Promise<void> {
+  const ok = await ElMessageBox.confirm(
+    `将逻辑删除「${row.username}」作为买家的全部订单，删除后不再展示。`,
+    '删除用户订单',
+    { type: 'warning', confirmButtonText: '全部删除', cancelButtonText: '取消', confirmButtonClass: 'el-button--danger' },
+  ).catch(() => false)
+  if (!ok) return
+  const count = await deleteUserOrders(row.id)
+  notify(count > 0 ? `已删除 ${count} 笔订单` : '该用户暂无可删除的订单', count > 0 ? 'success' : 'info')
+  load()
+}
+
+/**
  * 处理"更多"下拉命令。
  * @param cmd 命令
  * @param row 目标用户
@@ -157,7 +176,9 @@ async function onDeleteRole(row: UserVO): Promise<void> {
 function onCommand(cmd: string, row: UserVO): void {
   if (cmd === 'role') open('role', row)
   else if (cmd === 'control') open('control', row)
+  else if (cmd === 'orders') router.push({ path: '/admin/orders', query: { userId: row.id } })
   else if (cmd === 'deleteRole') onDeleteRole(row)
+  else if (cmd === 'deleteOrders') onDeleteOrders(row)
   else if (cmd === 'delete') onDelete(row)
 }
 
@@ -273,7 +294,9 @@ onMounted(load)
                     <ElDropdownMenu>
                       <ElDropdownItem command="role">角色权限</ElDropdownItem>
                       <ElDropdownItem command="control">封禁 / 限流 / 下线</ElDropdownItem>
-                      <ElDropdownItem command="deleteRole" divided>删除角色权限</ElDropdownItem>
+                      <ElDropdownItem command="orders" divided>查看订单</ElDropdownItem>
+                      <ElDropdownItem command="deleteRole">删除角色权限</ElDropdownItem>
+                      <ElDropdownItem command="deleteOrders" class="danger-item">删除该用户订单</ElDropdownItem>
                       <ElDropdownItem command="delete" class="danger-item">删除用户</ElDropdownItem>
                     </ElDropdownMenu>
                   </template>

@@ -32,9 +32,9 @@ export type TokenMap = Partial<Record<'AccessToken' | 'RefreshToken', string>>
 /** 用户状态：1 正常，0 禁用 */
 export type UserStatus = 0 | 1
 
-/** 用户视图 UserVO */
+/** 用户视图 UserVO（id 类字段后端均为长整型，JSON 统一以字符串传输） */
 export interface UserVO {
-  id: number
+  id: string
   username: string
   nickName: string | null
   email: string | null
@@ -80,7 +80,7 @@ export interface UserCreateDTO {
 
 /** 更新用户 UserUpdateDTO */
 export interface UserUpdateDTO {
-  id: number
+  id: string
   username?: string
   password?: string
   nickName?: string
@@ -92,8 +92,8 @@ export interface UserUpdateDTO {
 
 /** 角色权限 UserRoleVO */
 export interface UserRoleVO {
-  id: number
-  userId: number
+  id: string
+  userId: string
   roles: string[]
   permissions: string[]
   createTime: string
@@ -102,14 +102,14 @@ export interface UserRoleVO {
 
 /** 更新角色权限 */
 export interface UserRoleUpdateDTO {
-  userId: number
+  userId: string
   roles?: string[]
   permissions?: string[]
 }
 
 /** 个人资料 UserProfileVO */
 export interface UserProfileVO {
-  userId: number
+  userId: string
   nickName: string | null
   email: string | null
   phone: string | null
@@ -121,7 +121,7 @@ export interface UserProfileVO {
 
 /** 更新个人资料（form-urlencoded） */
 export interface UserProfileUpdateDTO {
-  userId: number
+  userId: string
   nickName?: string
   email?: string
   phone?: string
@@ -141,7 +141,7 @@ export type TimeUnit =
 
 /** 封禁用户请求 */
 export interface BlockUserDTO {
-  userId: number
+  userId: string
   blockedTime: number
   timeUnit: TimeUnit
   blocked: boolean
@@ -155,8 +155,8 @@ export interface GithubCallbackDTO {
 
 /** 用户限流配置 UserRestrictVO（对应 user_restrict 表一行） */
 export interface UserRestrictVO {
-  id: number
-  userId: number
+  id: string
+  userId: string
   restrictRequest: number
   windowSecond: number
   timeUnit: TimeUnit
@@ -164,7 +164,7 @@ export interface UserRestrictVO {
 
 /** 设置/更新用户限流（JSON body） */
 export interface RestrictUserDTO {
-  userId: number
+  userId: string
   restrictRequest: number
   windowSecond: number
   timeUnit: TimeUnit
@@ -174,12 +174,16 @@ export interface RestrictUserDTO {
 
 /** 商品视图 GoodsVO */
 export interface GoodsVO {
-  id: number
+  id: string
   name: string
   price: number
+  /** 剩余库存数量 */
+  stock: number
   image: string | null
-  sellerUserId: number
+  sellerUserId: string
   description: string | null
+  /** 商品状态 1:上架 0:下架 */
+  status: number
   createTime: string | null
   updateTime: string | null
 }
@@ -187,7 +191,53 @@ export interface GoodsVO {
 /** 商品分页查询 GoodsQueryDTO */
 export interface GoodsQueryDTO {
   name?: string
-  sellerUserId?: number
+  sellerUserId?: string
+  /** 商品状态 1:上架 0:下架；不传时仅返回在售商品 */
+  status?: number
+  pageDTO: PageDTO
+}
+
+/* ============ 订单 ============ */
+
+/** 订单状态：0 待付款，1 已完成，2 已取消 */
+export type OrderStatus = 0 | 1 | 2
+
+/** 订单视图 OrderVO：id 为后端雪花长整型，以字符串传输避免 JS 精度丢失 */
+export interface OrderVO {
+  id: string
+  goodsId: string
+  goodsName: string | null
+  goodsImage: string | null
+  quantity: number
+  unitPrice: number
+  purchaserAddress: string | null
+  sellerAddress: string | null
+  purchaserUserId: string
+  sellerUserId: string
+  goodsStatus: OrderStatus
+  createTime: string | null
+  updateTime: string | null
+}
+
+/** 创建订单 OrderCreateDTO */
+export interface OrderCreateDTO {
+  goodsId: string
+  quantity: number
+  /** 收货地址，不传时后端取买家资料第一条地址 */
+  purchaserAddress?: string
+}
+
+/** 更新订单 OrderUpdateDTO */
+export interface OrderUpdateDTO {
+  id: string
+  purchaserAddress?: string
+  goodsStatus?: OrderStatus
+}
+
+/** 管理员按用户查询订单 OrderQueryDTO */
+export interface OrderQueryDTO {
+  userId: string
+  goodsStatus?: OrderStatus
   pageDTO: PageDTO
 }
 
@@ -201,6 +251,6 @@ export interface LocationDTO {
 
 /** 新增收货地址参数 */
 export interface AddressDTO {
-  userId: number
+  userId: string
   address: string
 }

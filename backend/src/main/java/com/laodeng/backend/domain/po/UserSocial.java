@@ -39,6 +39,9 @@ public class UserSocial {
     /** 第三方平台用户名，仅用于展示 */
     private String providerLogin;
 
+    /** 逻辑删除标记：0 未删除，已删除时写入主键 id，由全局 logic-delete-field 识别 */
+    private Long deleted;
+
     /** 绑定时间 */
     private LocalDateTime createdTime;
 }

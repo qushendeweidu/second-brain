@@ -41,6 +41,11 @@ const router = createRouter({
       meta: { title: '个人中心' },
     },
     {
+      path: '/orders',
+      component: () => import('@/views/user/MyOrdersView.vue'),
+      meta: { title: '我的订单' },
+    },
+    {
       path: '/oauth/github/callback',
       component: () => import('@/views/user/GithubCallbackView.vue'),
       meta: { title: 'GitHub 绑定' },
@@ -55,6 +60,11 @@ const router = createRouter({
           path: 'users',
           component: () => import('@/views/admin/UserListView.vue'),
           meta: { title: '用户管理', role: 'ADMIN' },
+        },
+        {
+          path: 'orders',
+          component: () => import('@/views/admin/OrderListView.vue'),
+          meta: { title: '订单管理', role: 'ADMIN' },
         },
       ],
     },

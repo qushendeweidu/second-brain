@@ -53,6 +53,8 @@ public class UserProfile {
     /** 收货地址列表，以 JSON 形式存储 */
     @TableField(value = "address", typeHandler = JacksonTypeHandler.class)
     private List<String> addresses;
+    /** 逻辑删除标记：0 未删除，已删除时写入主键 id，由全局 logic-delete-field 识别 */
+    private Long deleted;
     /** 创建时间 */
     @TableField("create_time")
     private LocalDateTime createTime;

@@ -3,6 +3,7 @@ package com.laodeng.backend.service;
 import com.baomidou.mybatisplus.spring.service.IService;
 import com.laodeng.backend.domain.dto.UserRestrictDTO;
 import com.laodeng.backend.domain.po.UserRestrict;
+import com.laodeng.backend.domain.vo.UserRestrictVO;
 
 import java.util.concurrent.TimeUnit;
 
@@ -26,5 +27,5 @@ public interface UserRestrictService extends IService<UserRestrict> {
      * @param userId 用户id
      * @return 限流配置
      */
-    UserRestrict getUserRestrict(Long userId);
+    UserRestrictVO getUserRestrict(Long userId);
 }

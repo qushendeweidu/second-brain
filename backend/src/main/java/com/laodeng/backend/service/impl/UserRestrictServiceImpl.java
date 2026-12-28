@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.laodeng.backend.common.ErrorCode;
 import com.laodeng.backend.domain.dto.UserRestrictDTO;
 import com.laodeng.backend.domain.po.UserRestrict;
+import com.laodeng.backend.domain.vo.UserRestrictVO;
 import com.laodeng.backend.exception.ThrowUtils;
 import com.laodeng.backend.handler.RedisSecurityHandle;
 import com.laodeng.backend.mapper.UserRestrictMapper;
@@ -67,11 +68,17 @@ public class UserRestrictServiceImpl extends ServiceImpl<UserRestrictMapper, Use
     }
 
     @Override
-    public UserRestrict getUserRestrict(Long userId) {
+    public UserRestrictVO getUserRestrict(Long userId) {
         UserRestrict userRestrict = this.getOne(new LambdaQueryWrapper<UserRestrict>()
                 .eq(UserRestrict::getUserId, userId));
         ThrowUtils.throwIf(userRestrict == null, ErrorCode.NOT_FOUND_ERROR);
-        return userRestrict;
+        return UserRestrictVO.builder()
+                .id(ObjectUtil.isEmpty(userRestrict.getId()) ? null : String.valueOf(userRestrict.getId()))
+                .userId(ObjectUtil.isEmpty(userRestrict.getUserId()) ? null : String.valueOf(userRestrict.getUserId()))
+                .restrictRequest(userRestrict.getRestrictRequest())
+                .windowSecond(userRestrict.getWindowSecond())
+                .timeUnit(userRestrict.getTimeUnit())
+                .build();
     }
 
 }

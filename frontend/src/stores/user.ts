@@ -10,7 +10,7 @@ export const useUserStore = defineStore('user', () => {
   const profile = ref<UserProfileVO | null>(null)
 
   const isLogin = computed(() => !!claims.value)
-  const userId = computed(() => (claims.value ? Number(claims.value.sub) : 0))
+  const userId = computed(() => claims.value?.sub ?? '')
   const roles = computed(() => claims.value?.roles ?? [])
   const permissions = computed(() => claims.value?.permissions ?? [])
   const isAdmin = computed(() => roles.value.includes('ADMIN'))

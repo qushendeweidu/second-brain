@@ -27,7 +27,9 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   /** 图片上传成功，回传新对象名供父级更新列表 */
-  (e: 'uploaded', payload: { id: number; image: string }): void
+  (e: 'uploaded', payload: { id: string; image: string }): void
+  /** 点击立即购买，父级打开下单弹窗 */
+  (e: 'buy', goods: GoodsVO): void
 }>()
 
 const uploading = ref(false)
@@ -38,6 +40,16 @@ const image = computed(() => fileUrl(props.goods.image))
 
 /** 价格保留两位小数 */
 const price = computed(() => Number(props.goods.price ?? 0).toFixed(2))
+
+/** 售卖状态标签：下架优先，其次库存为 0 显示售罄 */
+const saleBadge = computed(() => {
+  if (props.goods.status === 0) return { text: '已下架', tone: 'text-ink-mute' }
+  if ((props.goods.stock ?? 0) <= 0) return { text: '已售罄', tone: 'text-heart' }
+  return { text: '在售', tone: 'text-accent-strong' }
+})
+
+/** 是否可下单：上架且有库存 */
+const onSale = computed(() => props.goods.status === 1 && (props.goods.stock ?? 0) > 0)
 
 /** 唤起文件选择 */
 function pickImage(): void {
@@ -83,8 +95,10 @@ async function onFileChange(e: Event): Promise<void> {
       <div v-else class="grid size-full place-items-center bg-linear-to-br from-accent-soft to-paper">
         <Icon icon="lucide:shopping-bag" class="size-10 text-accent/35" aria-hidden="true" />
       </div>
-      <span class="absolute left-3 top-3 rounded-pill bg-card/85 px-2.5 py-1 text-[11px] font-medium text-accent-strong backdrop-blur">
-        在售
+      <span
+        :class="['absolute left-3 top-3 rounded-pill bg-card/85 px-2.5 py-1 text-[11px] font-medium backdrop-blur', saleBadge.tone]"
+      >
+        {{ saleBadge.text }}
       </span>
 
       <!-- 卖家/管理员：更换图片入口，移动端常显，桌面端悬停显现 -->
@@ -138,8 +152,12 @@ async function onFileChange(e: Event): Promise<void> {
           <span class="text-xs font-medium">¥</span>
           <span class="font-display text-[22px] font-semibold leading-none">{{ price }}</span>
         </p>
+        <span class="text-xs text-ink-mute">库存 {{ goods.stock ?? 0 }}</span>
         <!-- 卖家昵称：待商品详情页逻辑完善后，用 goods.sellerUserId 调 /user/profile/nickname/{userId} 展示 -->
       </div>
+      <button type="button" class="btn btn-primary mt-1 w-full !py-2 text-sm" :disabled="!onSale" @click="emit('buy', goods)">
+        {{ onSale ? '立即购买' : saleBadge.text }}
+      </button>
     </div>
   </article>
 </template>

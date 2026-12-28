@@ -138,6 +138,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
         UserVO userVO = new UserVO();
         BeanUtil.copyProperties(user, userVO);
+        userVO.setId(String.valueOf(user.getId()));
         userVO.setUserCreateTime(user.getCreateTime());
         userVO.setUserUpdateTime(user.getUpdateTime());
         if (userRole != null) {

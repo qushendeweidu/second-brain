@@ -2,6 +2,8 @@ package com.laodeng.backend.domain.dto;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -38,6 +40,15 @@ public class GoodsUpdateDTO {
     @DecimalMin(value = "0.00", inclusive = false)
     @Digits(integer = 8, fraction = 2)
     private BigDecimal price;
+
+    /** 商品库存数量，不能小于 0 */
+    @Min(value = 0, message = "商品库存不能小于 0")
+    private Integer stock;
+
+    /** 商品状态 1:上架 0:下架 */
+    @Min(value = 0, message = "商品状态只能为 0 或 1")
+    @Max(value = 1, message = "商品状态只能为 0 或 1")
+    private Integer status;
 
     /** 商品图片地址，长度不超过 255 */
     @Size(max = 255)

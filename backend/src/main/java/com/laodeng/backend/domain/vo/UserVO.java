@@ -26,7 +26,7 @@ import java.util.List;
 public class UserVO{
 
     /** 用户ID */
-    private Long id;
+    private String id;
 
     /** 登录账号 */
     private String username;

@@ -23,9 +23,9 @@ import java.util.List;
 public class UserRoleVO {
 
     /** 用户权限记录ID */
-    private Long id;
+    private String id;
     /** 关联的用户ID */
-    private Long userId;
+    private String userId;
     /** 角色列表 */
     private List<String> roles;
     /** 权限列表 */

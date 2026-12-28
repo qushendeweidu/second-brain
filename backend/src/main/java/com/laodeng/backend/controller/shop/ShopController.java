@@ -44,8 +44,8 @@ public class ShopController {
      */
     @PreAuthorize("hasRole('USER')")
     @PostMapping("/goods/create")
-    public R<Long> createGoods(@Valid @RequestBody GoodsCreateDTO goodsCreateDTO) {
-        return R.success(this.goodsService.createGoods(goodsCreateDTO));
+    public R<String> createGoods(@Valid @RequestBody GoodsCreateDTO goodsCreateDTO) {
+        return R.success(String.valueOf(this.goodsService.createGoods(goodsCreateDTO)));
     }
 
     /**

@@ -201,6 +201,7 @@ public class UserProfileServiceImpl extends ServiceImpl<UserProfileMapper, UserP
     private UserProfileVO toVO(UserProfile userProfile) {
         UserProfileVO userProfileVO = new UserProfileVO();
         BeanUtil.copyProperties(userProfile, userProfileVO);
+        userProfileVO.setUserId(String.valueOf(userProfile.getUserId()));
         return userProfileVO;
     }
 

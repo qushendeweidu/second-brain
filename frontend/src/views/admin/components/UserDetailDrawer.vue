@@ -7,7 +7,7 @@ import { fileUrl } from '@/utils/request'
 import { formatTime } from '@/utils/format'
 
 /** 用户详情抽屉，打开时按 id 拉取最新数据 */
-const props = defineProps<{ userId: number | null }>()
+const props = defineProps<{ userId: string | null }>()
 const visible = defineModel<boolean>({ required: true })
 
 const detail = ref<UserVO | null>(null)

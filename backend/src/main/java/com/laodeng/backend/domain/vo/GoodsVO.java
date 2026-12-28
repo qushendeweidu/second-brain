@@ -24,7 +24,7 @@ import java.time.LocalDateTime;
 public class GoodsVO {
 
     /** 商品ID */
-    private Long id;
+    private String id;
 
     /** 商品名称 */
     private String name;
@@ -32,14 +32,20 @@ public class GoodsVO {
     /** 商品价格 */
     private BigDecimal price;
 
+    /** 剩余库存数量 */
+    private Integer stock;
+
     /** 商品图片对象名 */
     private String image;
 
     /** 卖家用户ID */
-    private Long sellerUserId;
+    private String sellerUserId;
 
     /** 商品简介 */
     private String description;
+
+    /** 商品状态 1:上架 0:下架 */
+    private Integer status;
 
     /** 创建时间 */
     private LocalDateTime createTime;

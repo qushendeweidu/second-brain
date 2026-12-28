@@ -28,6 +28,9 @@ public class GoodsQueryDTO {
     /** 卖家用户 id，精确匹配 */
     private Long sellerUserId;
 
+    /** 商品状态 1:上架 0:下架；不传时仅返回在售商品 */
+    private Integer status;
+
     /** 分页参数 */
     private PageDTO pageDTO;
 

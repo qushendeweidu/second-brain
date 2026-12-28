@@ -7,6 +7,10 @@ import type {
   GoodsVO,
   LocationDTO,
   LoginDTO,
+  OrderCreateDTO,
+  OrderQueryDTO,
+  OrderUpdateDTO,
+  OrderVO,
   PageResult,
   RestrictUserDTO,
   TokenMap,
@@ -66,7 +70,7 @@ export const updateProfile = (dto: UserProfileUpdateDTO) => {
  * @param file 图片文件
  * @returns 头像 URL（/file/xxx）
  */
-export const uploadAvatar = (userId: number, file: File) => {
+export const uploadAvatar = (userId: string, file: File) => {
   const fd = new FormData()
   fd.append('multipartFile', file)
   return request<string>({ url: '/user/saveUserAvatar', method: 'post', params: { userId }, data: fd })
@@ -77,7 +81,7 @@ export const uploadAvatar = (userId: number, file: File) => {
  * @param userId 用户 id
  * @returns UserProfileVO
  */
-export const getUserProfile = (userId: number) =>
+export const getUserProfile = (userId: string) =>
   request<UserProfileVO>({ url: `/user/profile/${userId}`, method: 'get' })
 
 /* ============ 用户管理（ADMIN） ============ */
@@ -95,14 +99,14 @@ export const listUsers = (dto: UserQueryDTO) =>
  * @param id 用户 id
  * @returns UserVO
  */
-export const getUser = (id: number) => request<UserVO>({ url: `/user/${id}`, method: 'get' })
+export const getUser = (id: string) => request<UserVO>({ url: `/user/${id}`, method: 'get' })
 
 /**
  * 创建用户。
  * @param dto 创建参数
  * @returns 新用户 id
  */
-export const createUser = (dto: UserCreateDTO) => request<number>({ url: '/user/create', method: 'post', data: dto })
+export const createUser = (dto: UserCreateDTO) => request<string>({ url: '/user/create', method: 'post', data: dto })
 
 /**
  * 更新用户（含资料字段）。
@@ -116,7 +120,7 @@ export const updateUser = (dto: UserUpdateDTO) => request<boolean>({ url: '/user
  * @param id 用户 id
  * @returns null
  */
-export const deleteUser = (id: number) => request<null>({ url: `/user/${id}`, method: 'delete' })
+export const deleteUser = (id: string) => request<null>({ url: `/user/${id}`, method: 'delete' })
 
 /* ============ 角色权限（ADMIN） ============ */
 
@@ -125,7 +129,7 @@ export const deleteUser = (id: number) => request<null>({ url: `/user/${id}`, me
  * @param userId 用户 id
  * @returns UserRoleVO
  */
-export const getUserRole = (userId: number) =>
+export const getUserRole = (userId: string) =>
   request<UserRoleVO>({ url: `/user/role/${userId}`, method: 'get', silent: true })
 
 /**
@@ -141,7 +145,7 @@ export const updateUserRole = (dto: UserRoleUpdateDTO) =>
  * @param userId 用户 id
  * @returns null
  */
-export const deleteUserRole = (userId: number) => request<null>({ url: `/user/role/${userId}`, method: 'delete' })
+export const deleteUserRole = (userId: string) => request<null>({ url: `/user/role/${userId}`, method: 'delete' })
 
 /* ============ 账户管控（ADMIN） ============ */
 
@@ -157,7 +161,7 @@ export const blockUser = (dto: BlockUserDTO) => request<null>({ url: '/user/bloc
  * @param userId 用户 id
  * @returns null
  */
-export const deleteUserSecurity = (userId: number) =>
+export const deleteUserSecurity = (userId: string) =>
   request<null>({ url: `/user/deleteUserSecurity/${userId}`, method: 'delete' })
 
 /**
@@ -173,7 +177,7 @@ export const restrictUser = (dto: RestrictUserDTO) =>
  * @param userId 用户 id
  * @returns 用户限流配置
  */
-export const getUserRestrict = (userId: number) =>
+export const getUserRestrict = (userId: string) =>
   request<UserRestrictVO>({ url: `/user/restrictUserToken/${userId}`, method: 'get', silent: true })
 
 /* ============ GitHub 绑定 ============
@@ -227,12 +231,66 @@ export const listGoods = (dto: GoodsQueryDTO) =>
  * @param file 图片文件
  * @returns 新的图片对象名，交给 fileUrl 拼成访问地址
  */
-export const uploadGoodsImage = (goodsId: number, file: File) => {
+export const uploadGoodsImage = (goodsId: string, file: File) => {
   const fd = new FormData()
   fd.append('goodsId', String(goodsId))
   fd.append('file', file)
   return request<string>({ url: '/shop/goods/goods_image', method: 'post', data: fd })
 }
+
+/* ============ 订单 ============ */
+
+/**
+ * 买家下单（当前登录态作为买家，扣减库存）。
+ * @param dto 商品 id、数量与可选收货地址
+ * @returns 新订单 id（雪花长整型字符串）
+ */
+export const createOrder = (dto: OrderCreateDTO) =>
+  request<string>({ url: '/shop/order/create', method: 'post', data: dto })
+
+/**
+ * 根据订单 id 查询详情（买家、卖家或管理员可见）。
+ * @param id 订单 id（雪花长整型字符串）
+ * @returns OrderVO
+ */
+export const getOrder = (id: string) => request<OrderVO>({ url: `/shop/order/${id}`, method: 'get' })
+
+/**
+ * 更新订单收货地址或交易状态（买家本人或管理员）。
+ * @param dto 订单 id 与待更新字段
+ * @returns 是否成功
+ */
+export const updateOrder = (dto: OrderUpdateDTO) =>
+  request<boolean>({ url: '/shop/order/update', method: 'patch', data: dto })
+
+/**
+ * 逻辑删除订单（买家本人或管理员）。
+ * @param id 订单 id（雪花长整型字符串）
+ * @returns null
+ */
+export const deleteOrder = (id: string) => request<null>({ url: `/shop/order/${id}`, method: 'delete' })
+
+/**
+ * 获取当前登录用户作为买家的全部订单（无需传参）。
+ * @returns 订单列表
+ */
+export const getMyOrders = () => request<OrderVO[]>({ url: '/shop/order/my', method: 'get' })
+
+/**
+ * 管理员按买家用户 id 分页查询订单。
+ * @param dto 用户 id、状态与分页参数
+ * @returns 分页结果
+ */
+export const listUserOrders = (dto: OrderQueryDTO) =>
+  request<PageResult<OrderVO>>({ url: '/shop/order/admin/list', method: 'post', data: dto })
+
+/**
+ * 管理员批量逻辑删除指定用户作为买家的全部订单。
+ * @param userId 买家用户 id
+ * @returns 被删除的订单数量
+ */
+export const deleteUserOrders = (userId: string) =>
+  request<number>({ url: `/shop/order/admin/user/${userId}`, method: 'delete' })
 
 /* ============ 地图 ============ */
 
@@ -251,7 +309,7 @@ export const getLocation = (dto: LocationDTO) =>
  * @param userId 用户 id
  * @returns 地址数组
  */
-export const getAddresses = (userId: number) =>
+export const getAddresses = (userId: string) =>
   request<string[]>({ url: `/user/profile/address/${userId}`, method: 'get' })
 
 /**

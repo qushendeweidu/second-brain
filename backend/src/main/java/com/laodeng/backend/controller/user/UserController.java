@@ -6,8 +6,8 @@ import com.laodeng.backend.common.ErrorCode;
 import com.laodeng.backend.common.PageResult;
 import com.laodeng.backend.common.R;
 import com.laodeng.backend.domain.dto.*;
-import com.laodeng.backend.domain.po.UserRestrict;
 import com.laodeng.backend.domain.vo.UserProfileVO;
+import com.laodeng.backend.domain.vo.UserRestrictVO;
 import com.laodeng.backend.domain.vo.UserRoleVO;
 import com.laodeng.backend.domain.vo.UserVO;
 import com.laodeng.backend.exception.ThrowUtils;
@@ -95,8 +95,8 @@ public class UserController {
      */
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/create")
-    public R<Long> createUser(@Valid @RequestBody UserCreateDTO userCreateDTO) {
-        return R.success(this.userService.createUser(userCreateDTO));
+    public R<String> createUser(@Valid @RequestBody UserCreateDTO userCreateDTO) {
+        return R.success(String.valueOf(this.userService.createUser(userCreateDTO)));
     }
 
     /**
@@ -369,7 +369,7 @@ public class UserController {
      */
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/restrictUserToken/{userId}")
-    public R<UserRestrict> getUserRestrict(@PathVariable Long userId) {
+    public R<UserRestrictVO> getUserRestrict(@PathVariable Long userId) {
         return R.success(this.userRestrictService.getUserRestrict(userId));
     }
 

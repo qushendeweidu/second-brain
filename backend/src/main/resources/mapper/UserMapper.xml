@@ -45,13 +45,14 @@
         FROM user u
 
         LEFT JOIN user_role ur
-        ON u.id = ur.user_id
+        ON u.id = ur.user_id AND ur.deleted = 0
 
         LEFT JOIN user_profile up
-        ON u.id = up.user_id
+        ON u.id = up.user_id AND up.deleted = 0
 
 
         <where>
+            u.deleted = 0
 
             <!-- 用户基础信息 -->
             <if test="userDTO.username != null and userDTO.username != ''">
@@ -162,7 +163,8 @@
 
         select u.username from second_brain.user as u
         <where>
-            u.username = #{username}
+            AND u.username = #{username}
+            AND u.deleted = 0
         </where>
 
     </select>

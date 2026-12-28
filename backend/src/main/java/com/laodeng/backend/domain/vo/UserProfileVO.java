@@ -24,7 +24,7 @@ import java.time.LocalDateTime;
 public class UserProfileVO {
     
     /** 关联的用户ID */
-    private Long userId;
+    private String userId;
     /** 用户昵称 */
     private String nickName;
     /** 邮箱 */
